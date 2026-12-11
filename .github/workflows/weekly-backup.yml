@@ -22,7 +22,12 @@ jobs:
         run: |
           set -e
           # إزالة أي مسافات أو أسطر جديدة دخلت مع النسخ واللصق
-          DB_URL=$(printf '%s' "$SUPABASE_DB_URL" | tr -d '\r\n\t ')
+          RAW=$(printf '%s' "$SUPABASE_DB_URL" | tr -d '\r\n\t ')
+          # استخراج كلمة المرور فقط، وبناء الرابط الكامل (العنوان واسم المستخدم ليست أسرارا)
+          PASS="${RAW#*://*:}"
+          PASS="${PASS%@*}"
+          echo "::add-mask::$PASS"
+          DB_URL="postgresql://postgres.saowuypjoyvhoacfgbkm:${PASS}@aws-1-ap-northeast-1.pooler.supabase.com:5432/postgres"
           mkdir -p backup
           supabase db dump --db-url "$DB_URL" -f backup/roles.sql --role-only
           supabase db dump --db-url "$DB_URL" -f backup/schema.sql
