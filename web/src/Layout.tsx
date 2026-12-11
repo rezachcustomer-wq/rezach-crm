@@ -4,17 +4,19 @@ import { supabase } from './supabase'
 import Dashboard from './Dashboard'
 import Marketing from './Marketing'
 import Customers from './Customers'
+import Products from './Products'
+import Orders from './Orders'
 
 const NAV = [
   { key: 'dashboard', label: 'لوحة التحكم', ready: true },
   { key: 'accounts', label: 'العملاء', ready: true },
   { key: 'deals', label: 'الصفقات' },
   { key: 'visits', label: 'الزيارات' },
-  { key: 'orders', label: 'الطلبات وعروض الأسعار' },
+  { key: 'orders', label: 'الطلبات والفواتير', ready: true },
   { key: 'collection', label: 'التحصيل' },
   { key: 'marketing', label: 'التسويق', ready: true },
   { key: 'targets', label: 'المستهدفات' },
-  { key: 'products', label: 'المنتجات' },
+  { key: 'products', label: 'المنتجات والأسعار', ready: true },
   { key: 'reports', label: 'التقارير' },
   { key: 'settings', label: 'الإعدادات' },
 ]
@@ -48,7 +50,7 @@ export default function Layout({ session }: { session: Session }) {
         </div>
       </nav>
       <main className="main">
-        {page === 'dashboard' ? <Dashboard /> : page === 'marketing' ? <Marketing /> : page === 'accounts' ? <Customers /> : (
+        {page === 'dashboard' ? <Dashboard /> : page === 'marketing' ? <Marketing /> : page === 'accounts' ? <Customers /> : page === 'products' ? <Products /> : page === 'orders' ? <Orders /> : (
           <div className="card">
             <h2>{current.label}</h2>
             <div className="empty">هذي الشاشة تحت البناء، وبتكون جاهزة في المراحل الجاية.</div>

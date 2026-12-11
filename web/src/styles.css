@@ -361,3 +361,42 @@ td:first-child { font-weight: var(--fw-medium); }
   table.stack td[data-l]::before { content: attr(data-l); min-width: 6.5em; color: var(--muted); font-size: var(--fs-xs); }
   table.stack td:first-child::before { display: none; }
 }
+
+/* ---------- المنتجات ---------- */
+.pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+.mrow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 10px; }
+.mrow > div { padding: 10px 12px; border-inline-start: 1px solid var(--line); }
+.mrow > div:first-child { border-inline-start: 0; }
+.mrow small { display: block; color: var(--muted); font-size: var(--fs-xs); }
+.mrow b { font-weight: var(--fw-semibold); white-space: nowrap; }
+table.mini-table { min-width: 0; font-size: var(--fs-sm); }
+table.mini-table td { padding: 8px 4px; }
+table.mini-table td:not(:first-child) { white-space: nowrap; text-align: left; font-weight: var(--fw-semibold); }
+.ladder { display: flex; height: 12px; border-radius: 6px; overflow: hidden; gap: 2px; background: var(--line-soft); }
+.ladder i { display: block; height: 100%; }
+.s-cost { background: #CFC6BB; } .s-our { background: var(--gold-orange); } .s-vat { background: #A79C90; } .s-shop { background: var(--burgundy); }
+.ladder-key { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; font-size: var(--fs-xs); color: var(--muted); }
+.ladder-key i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-inline-end: 5px; vertical-align: middle; }
+.stock-line { display: flex; justify-content: space-between; gap: 8px; font-size: var(--fs-sm); margin-bottom: 6px; }
+.bar.bad > div { background: var(--danger-text); }
+.neg-text { color: var(--danger-text); }
+@media (max-width: 520px) {
+  .pgrid { grid-template-columns: minmax(0, 1fr); }
+  .mrow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mrow > div:nth-child(3) { border-inline-start: 0; }
+  .mrow > div:nth-child(n+3) { border-top: 1px solid var(--line); }
+}
+
+/* ---------- الطلبات والفواتير ---------- */
+.btn-secondary.danger { color: var(--danger-text); border-color: var(--danger-text); }
+.inv { display: flex; flex-direction: column; gap: 14px; }
+.inv-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+.inv-head > div { display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-sm); }
+table.totals { max-width: 420px; margin-inline-start: auto; }
+table.totals tr.grand td { font-weight: var(--fw-bold); border-top: 1px solid var(--line-gold); }
+table.totals.profit { background: var(--ivory); border-radius: 10px; }
+input.qty { width: 90px; min-height: 40px; padding: 0 8px; border: 1px solid var(--field-border); border-radius: 8px; font: inherit; }
+.order-sum { display: flex; flex-wrap: wrap; gap: 10px; }
+.order-sum > div { flex: 1 1 140px; display: flex; flex-direction: column; padding: 10px 12px; background: var(--ivory); border: 1px solid var(--line); border-radius: 10px; }
+.order-sum span { font-size: var(--fs-xs); color: var(--muted); }
+.inv table { min-width: 0; }

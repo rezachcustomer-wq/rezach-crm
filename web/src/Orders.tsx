@@ -1,0 +1,278 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { supabase } from './supabase'
+import { num } from './format'
+import { Modal, arabicError } from './ui'
+import { VAT, sar2 } from './Products'
+
+// الطلبات والفواتير. الإجمالي شامل الضريبة دائما. الربح بالريال في خانة، والهامش في خانة منفصلة
+type Item = { id: string; product_id: string; qty: number; unit_price: number; unit_cost: number; products: { name: string; sku: string } | null }
+type Order = {
+  id: string; order_no: string | null; account_id: string; order_date: string; status: string; vat_mode: 'in' | 'ex'
+  total: number; onyx_invoice_no: string | null; notes: string | null; source: string
+  accounts: { legal_name: string; customer_type: string } | null; order_items: Item[]
+}
+type Profit = { order_id: string; profit: number; net_total: number; vat_amount: number; margin: number | null }
+type Acc = { id: string; legal_name: string; vat_mode: 'in' | 'ex'; customer_type: string }
+type Prod = { id: string; name: string; sku: string; unit_cost: number; min_price: number; pieces_per_carton: number | null }
+
+const STATUS: Record<string, [string, string]> = {
+  new: ['مؤكد', 'st-planned'], preparing: ['قيد التجهيز', 'st-planned'], shipping: ['في الطريق', 'st-paused'],
+  delivered: ['تم التوصيل', 'st-active'], cancelled: ['ملغي', 'st-cancelled'],
+}
+const MIN_WHOLESALE = 500
+export const pct2 = (r: number | null) => r == null ? '-' : `⁦${(r * 100).toFixed(2)}%⁩`
+
+export default function Orders() {
+  const [orders, setOrders] = useState<Order[]>([])
+  const [profit, setProfit] = useState<Record<string, Profit>>({})
+  const [accounts, setAccounts] = useState<Acc[]>([])
+  const [products, setProducts] = useState<Prod[]>([])
+  const [special, setSpecial] = useState<Record<string, number>>({})
+  const [stock, setStock] = useState<Record<string, number>>({})
+  const [brandId, setBrandId] = useState('')
+  const [role, setRole] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [filter, setFilter] = useState('all')
+  const [inv, setInv] = useState<Order | null>(null)
+  const [creating, setCreating] = useState(false)
+
+  const load = useCallback(async () => {
+    setLoading(true); setError('')
+    const [b, me, o, p, a, pr, cp, st] = await Promise.all([
+      supabase.from('brands').select('id').limit(1),
+      supabase.auth.getUser().then(u => supabase.from('profiles').select('role').eq('id', u.data.user?.id || '').single()),
+      supabase.from('sales_orders').select('id, order_no, account_id, order_date, status, vat_mode, total, onyx_invoice_no, notes, source, accounts(legal_name, customer_type), order_items(id, product_id, qty, unit_price, unit_cost, products(name, sku))').is('deleted_at', null).order('order_date', { ascending: false }),
+      supabase.from('order_profit').select('order_id, profit, net_total, vat_amount, margin'),
+      supabase.from('accounts').select('id, legal_name, vat_mode, customer_type').order('legal_name'),
+      supabase.from('products').select('id, name, sku, unit_cost, min_price, pieces_per_carton').is('deleted_at', null).order('sku'),
+      supabase.from('customer_prices').select('account_id, product_id, price'),
+      supabase.from('product_stock').select('product_id, available'),
+    ])
+    setBrandId(b.data?.[0]?.id || '')
+    setRole((me.data as { role?: string } | null)?.role || '')
+    const err = [o, p].find(x => x.error)?.error
+    if (err) setError(err.message)
+    setOrders(((o.data || []) as unknown as Order[]).map(x => ({ ...x, total: Number(x.total), order_items: x.order_items.map(i => ({ ...i, qty: Number(i.qty), unit_price: Number(i.unit_price), unit_cost: Number(i.unit_cost) })) })))
+    const pm: Record<string, Profit> = {}
+    for (const x of (p.data || []) as Profit[]) pm[x.order_id] = { ...x, profit: Number(x.profit), net_total: Number(x.net_total), vat_amount: Number(x.vat_amount), margin: x.margin == null ? null : Number(x.margin) }
+    setProfit(pm)
+    setAccounts((a.data || []) as Acc[])
+    setProducts(((pr.data || []) as Prod[]).map(x => ({ ...x, unit_cost: Number(x.unit_cost), min_price: Number(x.min_price) })))
+    const sp: Record<string, number> = {}
+    for (const x of (cp.data || []) as { account_id: string; product_id: string; price: number }[]) sp[x.account_id + ':' + x.product_id] = Number(x.price)
+    setSpecial(sp)
+    const sm: Record<string, number> = {}
+    for (const x of (st.data || []) as { product_id: string; available: number }[]) sm[x.product_id] = Number(x.available)
+    setStock(sm)
+    setLoading(false)
+  }, [])
+  useEffect(() => { load() }, [load])
+
+  const canEdit = ['admin', 'manager'].includes(role)
+  const live = orders.filter(o => o.status !== 'cancelled')
+  const list = useMemo(() => orders.filter(o => filter === 'all' || o.status === filter)
+    .sort((a, b) => b.order_date.localeCompare(a.order_date) || Number(b.order_no || 0) - Number(a.order_no || 0)), [orders, filter])
+
+  const sales = live.reduce((s, o) => s + o.total, 0)
+  const prof = live.reduce((s, o) => s + (profit[o.id]?.profit || 0), 0)
+  const vat = live.reduce((s, o) => s + (profit[o.id]?.vat_amount || 0), 0)
+
+  async function setStatus(o: Order, status: string) {
+    const r = await supabase.from('sales_orders').update({ status }).eq('id', o.id)
+    if (r.error) { setError(arabicError(r.error.message)); return }
+    await load()
+  }
+
+  const items = (o: Order) => o.order_items.map(i => `${(i.products?.name || '').replace('ريزاتش ', '')} × ${i.qty}`).join('، ')
+
+  return (
+    <>
+      <header className="page-head">
+        <div>
+          <h1>الطلبات والفواتير</h1>
+          <p>كل الإجماليات شاملة الضريبة 15%. الربح = صافي السعر بدون ضريبة ناقص التكلفة. الهامش = الربح ÷ إجمالي الفاتورة</p>
+        </div>
+        {canEdit && <button className="btn btn-sm" onClick={() => setCreating(true)}>+ طلب جديد</button>}
+      </header>
+
+      {error && <div className="msg err">{error}</div>}
+
+      <section className="kpis">
+        <div className="kpi primary"><div className="label">المبيعات شامل الضريبة</div><div className="value">{sar2(sales)}</div><div className="sub">{num(live.length)} طلب غير ملغي</div></div>
+        <div className="kpi"><div className="label">صافي الربح</div><div className="value">{sar2(prof)}</div><div className="sub">بعد خصم الضريبة والتكلفة</div></div>
+        <div className="kpi"><div className="label">هامش الربح</div><div className="value">{pct2(sales ? prof / sales : 0)}</div><div className="sub">الربح ÷ المبيعات شامل الضريبة</div></div>
+        <div className="kpi"><div className="label">ضريبة القيمة المضافة</div><div className="value">{sar2(vat)}</div><div className="sub">ضمن المبيعات، ليست ربحا</div></div>
+        <div className="kpi"><div className="label">غير مسدد</div><div className="value neg">{sar2(sales)}</div><div className="sub">المرجع الرسمي للمديونية: أونكس برو</div></div>
+      </section>
+
+      <section className="card">
+        <div className="toolbar">
+          <div className="seg" role="group" aria-label="الحالة">
+            {[['all', 'الكل'], ['new', 'مؤكد'], ['delivered', 'تم التوصيل'], ['cancelled', 'ملغي']].map(([v, l]) => (
+              <button key={v} className={filter === v ? 'on' : ''} onClick={() => setFilter(v)}>{l}</button>
+            ))}
+          </div>
+          <span className="count">{num(list.length)} طلب</span>
+        </div>
+        {loading ? <div className="loading">جاري تحميل الطلبات...</div> : list.length === 0 ? <div className="empty">لا توجد طلبات</div> : (
+          <div className="scroll"><table className="stack">
+            <thead><tr><th>رقم</th><th>التاريخ</th><th>العميل</th><th>الأصناف</th><th>الإجمالي</th><th>ربحنا</th><th>الهامش</th><th>الحالة</th><th></th></tr></thead>
+            <tbody>{list.map(o => {
+              const p = profit[o.id]
+              const st = STATUS[o.status] || [o.status, '']
+              return (
+                <tr key={o.id}>
+                  <td data-l="رقم"><strong>{o.order_no || '-'}</strong>{o.onyx_invoice_no && <span className="code-tag">{o.onyx_invoice_no}</span>}</td>
+                  <td data-l="التاريخ" className="nowrap">{o.order_date}</td>
+                  <td data-l="العميل">{o.accounts?.legal_name}</td>
+                  <td data-l="الأصناف">{items(o)}</td>
+                  <td data-l="الإجمالي" className="nowrap">{sar2(o.total)}</td>
+                  <td data-l="ربحنا" className="nowrap">{p ? sar2(p.profit) : '-'}</td>
+                  <td data-l="الهامش">{pct2(p?.margin ?? null)}</td>
+                  <td data-l="الحالة"><span className={'pill ' + st[1]}>{st[0]}</span></td>
+                  <td><div className="row-actions">
+                    <button className="btn-secondary btn-xs" onClick={() => setInv(o)}>فاتورة</button>
+                    {canEdit && o.status === 'new' && <button className="btn-secondary btn-xs" onClick={() => setStatus(o, 'delivered')}>تم التوصيل</button>}
+                    {canEdit && o.status !== 'cancelled' && <CancelBtn onConfirm={() => setStatus(o, 'cancelled')} />}
+                  </div></td>
+                </tr>
+              )
+            })}</tbody>
+          </table></div>
+        )}
+        <p className="muted" style={{ margin: 0 }}>لا يحذف أي طلب. الإلغاء يرجع الكميات للمخزون ويبقى الطلب في السجل.</p>
+      </section>
+
+      {inv && <Invoice o={inv} p={profit[inv.id]} onClose={() => setInv(null)} />}
+      {creating && <NewOrder accounts={accounts} products={products} special={special} stock={stock} brandId={brandId}
+        nextNo={String(Math.max(1000, ...orders.map(o => Number(o.order_no) || 0)) + 1)}
+        onClose={() => setCreating(false)} onSaved={load} />}
+    </>
+  )
+}
+
+function CancelBtn({ onConfirm }: { onConfirm: () => void }) {
+  const [ask, setAsk] = useState(false)
+  return ask
+    ? <button className="btn-secondary btn-xs danger" onClick={onConfirm}>تأكيد الإلغاء؟</button>
+    : <button className="btn-secondary btn-xs" onClick={() => setAsk(true)}>إلغاء</button>
+}
+
+// الفاتورة الداخلية: السعر قبل الضريبة، الضريبة منفصلة، الربح والهامش
+function Invoice({ o, p, onClose }: { o: Order; p?: Profit; onClose: () => void }) {
+  const ex = o.vat_mode === 'ex'
+  const net = (price: number) => ex ? price : price / VAT
+  const [copied, setCopied] = useState('')
+  const text = [`فاتورة ريزاتش رقم ${o.order_no}`, `التاريخ: ${o.order_date}`, `العميل: ${o.accounts?.legal_name}`,
+    ...o.order_items.map(i => `${i.products?.name} × ${i.qty} = ${(i.qty * i.unit_price * (ex ? VAT : 1)).toFixed(2)} ر.س`),
+    `الإجمالي: ${o.total.toFixed(2)} ر.س شامل الضريبة`].join('\n')
+  return (
+    <Modal title={`فاتورة داخلية رقم ${o.order_no}`} onClose={onClose}>
+      <div className="inv">
+        <div className="inv-head">
+          <div><strong>ريزاتش REZACH</strong><small className="muted">فاتورة داخلية، المرجع الرسمي فاتورة أونكس برو</small></div>
+          <div><span>التاريخ: {o.order_date}</span><span>العميل: <strong>{o.accounts?.legal_name}</strong></span>{o.onyx_invoice_no && <span>أونكس: <span className="ltr-inline">{o.onyx_invoice_no}</span></span>}</div>
+        </div>
+        <div className="scroll"><table>
+          <thead><tr><th>الصنف</th><th>الكمية</th><th>السعر قبل الضريبة</th><th>السعر شامل</th><th>الإجمالي شامل</th></tr></thead>
+          <tbody>{o.order_items.map(i => (
+            <tr key={i.id}><td>{i.products?.name}</td><td>{num(i.qty)}</td><td>{sar2(net(i.unit_price))}</td><td>{sar2(net(i.unit_price) * VAT)}</td><td>{sar2(i.qty * net(i.unit_price) * VAT)}</td></tr>
+          ))}</tbody>
+        </table></div>
+        <table className="mini-table totals"><tbody>
+          <tr><td>الإجمالي قبل الضريبة</td><td>{sar2(p?.net_total || o.total / VAT)}</td></tr>
+          <tr><td>ضريبة القيمة المضافة 15%</td><td>{sar2(p?.vat_amount || o.total - o.total / VAT)}</td></tr>
+          <tr className="grand"><td>الإجمالي شامل الضريبة</td><td>{sar2(o.total)}</td></tr>
+          <tr><td>المدفوع</td><td>{sar2(0)}</td></tr>
+          <tr><td>المتبقي</td><td className="neg-text">{sar2(o.total)}</td></tr>
+        </tbody></table>
+        <table className="mini-table totals profit"><tbody>
+          <tr><td>ربحنا من الفاتورة</td><td>{sar2(p?.profit || 0)}</td></tr>
+          <tr><td>هامش ربحنا (الربح ÷ الإجمالي شامل الضريبة)</td><td>{pct2(p?.margin ?? null)}</td></tr>
+        </tbody></table>
+        {o.notes && <p className="muted">ملاحظة: {o.notes}</p>}
+        <div className="form-actions">
+          <button className="btn-secondary" onClick={onClose}>إغلاق</button>
+          <button className="btn" onClick={async () => { try { await navigator.clipboard.writeText(text); setCopied('تم النسخ، الصقه في واتساب') } catch { setCopied('تعذر النسخ') } }}>نسخ نص الفاتورة لواتساب</button>
+        </div>
+        {copied && <div className="msg ok">{copied}</div>}
+      </div>
+    </Modal>
+  )
+}
+
+// طلب جديد: السعر من قائمة أسعار العميل، ولا خصم على الطلب
+function NewOrder({ accounts, products, special, stock, brandId, nextNo, onClose, onSaved }: {
+  accounts: Acc[]; products: Prod[]; special: Record<string, number>; stock: Record<string, number>; brandId: string; nextNo: string
+  onClose: () => void; onSaved: () => Promise<void>
+}) {
+  const [acc, setAcc] = useState(accounts[0]?.id || '')
+  const [date, setDate] = useState(new Date().toISOString().slice(0, 10))
+  const [qty, setQty] = useState<Record<string, string>>({})
+  const [notes, setNotes] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const a = accounts.find(x => x.id === acc)
+  const ex = a?.vat_mode === 'ex'
+  const price = (pid: string) => special[acc + ':' + pid] ?? products.find(p => p.id === pid)?.min_price ?? 0
+  const lines = products.map(p => ({ p, q: Number(qty[p.id] || 0), pr: price(p.id) })).filter(l => l.q > 0)
+  const sub = lines.reduce((s, l) => s + l.q * l.pr, 0)
+  const total = ex ? sub * VAT : sub
+  const profit = lines.reduce((s, l) => s + l.q * ((ex ? l.pr : l.pr / VAT) - l.p.unit_cost), 0)
+  const wholesale = a?.customer_type !== 'b2c'
+
+  async function save() {
+    if (!lines.length) { setErr('اكتب كمية لمنتج واحد على الأقل'); return }
+    if (wholesale && total < MIN_WHOLESALE) { setErr(`الحد الأدنى لطلب الجملة ${MIN_WHOLESALE} ر.س. الطلب الحالي ${total.toFixed(2)} ر.س`); return }
+    setBusy(true); setErr('')
+    const o = await supabase.from('sales_orders').insert({ brand_id: brandId, order_no: nextNo, source: 'rep', account_id: acc, order_date: date, status: 'new', vat_mode: ex ? 'ex' : 'in', notes: notes || null }).select('id').single()
+    if (o.error) { setBusy(false); setErr(arabicError(o.error.message)); return }
+    const it = await supabase.from('order_items').insert(lines.map(l => ({ brand_id: brandId, order_id: o.data.id, product_id: l.p.id, qty: l.q, unit_price: l.pr })))
+    if (it.error) { setBusy(false); setErr(arabicError(it.error.message)); return }
+    await supabase.rpc('recalc_order', { p_order: o.data.id })
+    await onSaved()
+    setBusy(false); onClose()
+  }
+
+  return (
+    <Modal title={`طلب جديد رقم ${nextNo}`} onClose={onClose}>
+      <div className="form-grid">
+        <label className="field full"><span>العميل<em className="req"> *</em></span>
+          <select value={acc} onChange={e => setAcc(e.target.value)}>{accounts.map(x => <option key={x.id} value={x.id}>{x.legal_name}</option>)}</select>
+          <small className="hint">{ex ? 'هذا العميل أسعاره بدون ضريبة، وتضاف 15% على الفاتورة' : 'أسعار هذا العميل شاملة الضريبة'}</small>
+        </label>
+        <label className="field"><span>التاريخ</span><input type="date" value={date} onChange={e => setDate(e.target.value)} /></label>
+        <label className="field"><span>ملاحظة</span><input value={notes} onChange={e => setNotes(e.target.value)} /></label>
+        <div className="full scroll"><table>
+          <thead><tr><th>المنتج</th><th>كراتين</th><th>بوكسات</th><th>سعر البوكس</th><th>الإجمالي</th></tr></thead>
+          <tbody>{products.map(p => {
+            const q = Number(qty[p.id] || 0), pr = price(p.id), low = q > (stock[p.id] ?? Infinity)
+            return (
+              <tr key={p.id}>
+                <td>{p.name}{low && <small className="neg-text" style={{ display: 'block' }}>المخزون {num(stock[p.id])} فقط</small>}
+                  {(ex ? pr : pr / VAT) < p.unit_cost && <small className="neg-text" style={{ display: 'block' }}>السعر أقل من التكلفة</small>}</td>
+                <td>{p.pieces_per_carton ? <input type="number" min={0} inputMode="numeric" className="qty" aria-label={`كراتين ${p.name}`}
+                  onChange={e => setQty({ ...qty, [p.id]: String(Number(e.target.value || 0) * (p.pieces_per_carton || 1)) })} /> : '-'}</td>
+                <td><input type="number" min={0} inputMode="numeric" className="qty" aria-label={`بوكسات ${p.name}`} value={qty[p.id] || ''} onChange={e => setQty({ ...qty, [p.id]: e.target.value })} /></td>
+                <td className="nowrap">{sar2(pr)}</td>
+                <td className="nowrap">{sar2(q * pr * (ex ? VAT : 1))}</td>
+              </tr>
+            )
+          })}</tbody>
+        </table></div>
+        <div className="full order-sum">
+          <div><span>الإجمالي شامل الضريبة</span><strong>{sar2(total)}</strong></div>
+          <div><span>ربحنا</span><strong>{sar2(profit)}</strong></div>
+          <div><span>الهامش</span><strong>{pct2(total ? profit / total : 0)}</strong></div>
+        </div>
+        <small className="hint full">الأسعار من قائمة أسعار العميل، ولا يوجد خصم على الطلبات.{wholesale && <> عميل جملة: الحد الأدنى للطلب {MIN_WHOLESALE} ر.س.</>}</small>
+        {err && <div className="msg err full">{err}</div>}
+        <div className="form-actions full">
+          <button type="button" className="btn-secondary" onClick={onClose}>إلغاء</button>
+          <button className="btn" disabled={busy} onClick={save}>{busy ? 'جاري الحفظ...' : 'حفظ الطلب'}</button>
+        </div>
+      </div>
+    </Modal>
+  )
+}

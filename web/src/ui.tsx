@@ -43,7 +43,11 @@ export function FormModal({ title, fields, initial, onSubmit, onClose, submitLab
 }) {
   const [v, setV] = useState<Record<string, string>>(() => {
     const o: Record<string, string> = {}
-    fields.forEach(f => { o[f.name] = initial?.[f.name] == null ? '' : String(initial[f.name]) })
+    fields.forEach(f => {
+      o[f.name] = initial?.[f.name] == null ? '' : String(initial[f.name])
+      // القائمة الإجبارية تبدأ بأول خيار ظاهر حتى لا ترسل فاضية
+      if (f.type === 'select' && f.required && o[f.name] === '' && f.options?.length) o[f.name] = f.options[0][0]
+    })
     return o
   })
   const [busy, setBusy] = useState(false)
