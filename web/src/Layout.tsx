@@ -1,0 +1,57 @@
+import { useEffect, useState } from 'react'
+import type { Session } from '@supabase/supabase-js'
+import { supabase } from './supabase'
+import Dashboard from './Dashboard'
+
+const NAV = [
+  { key: 'dashboard', label: 'لوحة التحكم', ready: true },
+  { key: 'accounts', label: 'العملاء' },
+  { key: 'deals', label: 'الصفقات' },
+  { key: 'visits', label: 'الزيارات' },
+  { key: 'orders', label: 'الطلبات وعروض الأسعار' },
+  { key: 'collection', label: 'التحصيل' },
+  { key: 'targets', label: 'المستهدفات' },
+  { key: 'products', label: 'المنتجات' },
+  { key: 'reports', label: 'التقارير' },
+  { key: 'settings', label: 'الإعدادات' },
+]
+
+type Profile = { full_name: string; role: string; roles: { name_ar: string } | null }
+
+export default function Layout({ session }: { session: Session }) {
+  const [page, setPage] = useState('dashboard')
+  const [profile, setProfile] = useState<Profile | null>(null)
+
+  useEffect(() => {
+    supabase.from('profiles').select('full_name, role, roles(name_ar)').eq('id', session.user.id).single()
+      .then(({ data }) => setProfile(data as unknown as Profile))
+  }, [session.user.id])
+
+  const current = NAV.find(n => n.key === page)!
+
+  return (
+    <div className="shell">
+      <nav className="side" aria-label="القائمة الرئيسية">
+        <div className="logo"><img src="/logo-white.png" alt="ريزاتش REZACH" /></div>
+        {NAV.map(n => (
+          <button key={n.key} className={'nav-item' + (page === n.key ? ' active' : '')} onClick={() => setPage(n.key)}>
+            <span>{n.label}</span>{!n.ready && <span className="soon">قريبا</span>}
+          </button>
+        ))}
+        <div className="user">
+          <strong>{profile?.full_name || session.user.email}</strong>
+          <span>{profile?.roles?.name_ar || ''}</span>
+          <button className="link-btn" onClick={() => supabase.auth.signOut()}>تسجيل الخروج</button>
+        </div>
+      </nav>
+      <main className="main">
+        {page === 'dashboard' ? <Dashboard /> : (
+          <div className="card">
+            <h2>{current.label}</h2>
+            <div className="empty">هذي الشاشة تحت البناء، وبتكون جاهزة في المراحل الجاية.</div>
+          </div>
+        )}
+      </main>
+    </div>
+  )
+}
