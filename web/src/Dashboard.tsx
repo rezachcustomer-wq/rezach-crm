@@ -241,18 +241,18 @@ export default function Dashboard() {
                   <rect x={600 - (i + 1) * w + w * 0.2} y={190 - h} width={w * 0.6} height={h} fill="#2E86DE" rx="2">
                     <title>{b.label}: {money(b.value)}</title>
                   </rect>
-                  {(buckets.length <= 12 || i % 5 === 0) && <text x={600 - (i + 0.5) * w} y="208" textAnchor="middle" fontSize="11" fill="#5B6675">{b.label}</text>}
+                  {(buckets.length <= 12 || i % 5 === 0) && <text x={600 - (i + 0.5) * w} y="208" textAnchor="middle" className="chart-axis">{b.label}</text>}
                 </g>
               )
             })}
             {perBucketTarget > 0 && <line x1="0" y1={190 - (perBucketTarget / maxV) * 170} x2="600" y2={190 - (perBucketTarget / maxV) * 170} stroke="#1E3A5F" strokeDasharray="6 6" strokeWidth="1.5" />}
-            {sales === 0 && <text x="300" y="120" textAnchor="middle" fontSize="14" fill="#5B6675">لا توجد مبيعات في هذه الفترة</text>}
+            {sales === 0 && <text x="300" y="120" textAnchor="middle" className="chart-note">لا توجد مبيعات في هذه الفترة</text>}
           </svg>
         </div>
         <div className="card" style={{ flex: '1 1 280px' }}>
           <h2>المبيعات حسب القناة</h2>
           {[['المندوب', chRep], ['متجر سلة', chSalla], ['ساكورا (طرف ذو علاقة)', chRel]].map(([n, v]) => (
-            <div key={n as string} style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 14 }}>
+            <div key={n as string} className="channel">
               <div className="list"><div className="item"><span>{n}</span><span>{money(v as number)}</span></div></div>
               <div className="bar thick"><div style={{ width: `${((v as number) / chMax) * 100}%` }} /></div>
             </div>

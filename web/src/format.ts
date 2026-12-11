@@ -1,8 +1,11 @@
 const nf = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
 
-export const money = (n: number) => `${nf.format(Math.round(n || 0))} ر.س`
-export const num = (n: number) => nf.format(Math.round(n || 0))
-export const pct = (n: number) => `${Math.round((n || 0) * 100)}%`
+// عزل الأرقام باتجاه LTR داخل النص العربي (U+2066 ... U+2069)
+// حتى تظهر 7% وليس %7، ويبقى الرقم ملتصقا بالعملة بمسافة غير قابلة للكسر
+const ltr = (s: string) => `\u2066${s}\u2069`
+export const money = (n: number) => `${ltr(nf.format(Math.round(n || 0)))}\u00A0ر.س`
+export const num = (n: number) => ltr(nf.format(Math.round(n || 0)))
+export const pct = (n: number) => ltr(`${Math.round((n || 0) * 100)}%`)
 
 export const iso = (d: Date) => {
   const z = new Date(d.getTime() - d.getTimezoneOffset() * 60000)

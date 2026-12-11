@@ -26,10 +26,10 @@ export default function SetPassword({ onDone }: { onDone: () => void }) {
         <h1>اختر كلمة المرور</h1>
         <p>بتستخدمها كل مرة تدخل النظام</p>
         <label className="field">كلمة المرور الجديدة
-          <input type="password" required autoComplete="new-password" value={p1} onChange={e => setP1(e.target.value)} />
+          <input className="ltr" type="password" required autoComplete="new-password" value={p1} onChange={e => setP1(e.target.value)} />
         </label>
         <label className="field">أعد كتابتها
-          <input type="password" required autoComplete="new-password" value={p2} onChange={e => setP2(e.target.value)} />
+          <input className="ltr" type="password" required autoComplete="new-password" value={p2} onChange={e => setP2(e.target.value)} />
         </label>
         {err && <div className="msg err">{err}</div>}
         <button className="btn" disabled={busy}>{busy ? 'لحظة...' : 'حفظ والدخول'}</button>

@@ -30,11 +30,11 @@ export default function Login() {
         <h1>{mode === 'login' ? 'تسجيل الدخول' : 'تعيين كلمة المرور'}</h1>
         <p>{mode === 'login' ? 'نظام إدارة المبيعات والعملاء' : 'اكتب إيميلك، وبيوصلك رابط تختار منه كلمة مرور جديدة'}</p>
         <label className="field">الإيميل
-          <input type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} />
+          <input className="ltr" type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} />
         </label>
         {mode === 'login' && (
           <label className="field">كلمة المرور
-            <input type="password" required autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} />
+            <input className="ltr" type="password" required autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} />
           </label>
         )}
         {err && <div className="msg err">{err}</div>}
