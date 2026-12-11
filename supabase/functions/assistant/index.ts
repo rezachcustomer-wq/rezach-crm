@@ -29,7 +29,7 @@ Deno.serve(async (req) => {
 
   // لقطة البيانات
   const today = new Date().toISOString().slice(0, 10)
-  const [acc, ord, prof, prods, stock, cps, stats, deals, plan] = await Promise.all([
+  const [acc, ord, prof, prods, stock, cps, stats, deals, plan, bal] = await Promise.all([
     sb.from('accounts').select('id, legal_name, region_label, relation, branches_count, abc_class, abc_manual, last_order_at'),
     sb.from('sales_orders').select('id, order_no, account_id, order_date, status, total, order_items(qty, unit_price, products(name))').neq('status', 'cancelled'),
     sb.from('order_profit').select('order_id, profit, margin'),
@@ -39,7 +39,10 @@ Deno.serve(async (req) => {
     sb.from('campaign_stats').select('spend, revenue, conversions, campaigns(platform, name)'),
     sb.from('influencer_deals').select('cost, revenue, orders, status'),
     sb.from('marketing_settings').select('key, value'),
+    sb.from('order_balance').select('order_id, account_id, paid, due, due_date, days_overdue, pay_status'),
   ])
+  const balRows = (bal.data || []) as { order_id: string; account_id: string; paid: number; due: number; due_date: string; days_overdue: number }[]
+  const balMap = new Map(balRows.map(b => [b.order_id, b]))
   const pm = new Map((prof.data || []).map((p: { order_id: string; profit: number }) => [p.order_id, Number(p.profit)]))
   const orders = (ord.data || []) as { id: string; order_no: string; account_id: string; order_date: string; total: number; order_items: { qty: number; unit_price: number; products: { name: string } | null }[] }[]
   const products = (prods.data || []) as { id: string; sku: string; name: string; unit_cost: number; min_price: number; retail_price: number; pieces_per_carton: number; min_stock: number }[]
@@ -54,7 +57,7 @@ Deno.serve(async (req) => {
       return {
         name: a.legal_name, region: a.region_label, status: a.relation, branches: a.branches_count, abc: a.abc_manual || a.abc_class,
         orders: os.length, salesSAR: r2(sales), profitSAR: r2(profit), marginPct: sales ? r2(profit / sales * 100) : null,
-        unpaidSAR: r2(sales), lastOrder: a.last_order_at, daysSinceLastOrder: a.last_order_at ? days(a.last_order_at) : null,
+        unpaidSAR: r2(balRows.filter(b => b.account_id === a.id).reduce((s, b) => s + Number(b.due), 0)), lastOrder: a.last_order_at, daysSinceLastOrder: a.last_order_at ? days(a.last_order_at) : null,
         specialPrices: (cps.data || []).filter((c: { account_id: string }) => c.account_id === a.id)
           .map((c: { product_id: string; price: number }) => ({ product: products.find(p => p.id === c.product_id)?.name, price: Number(c.price) })),
       }
@@ -74,12 +77,12 @@ Deno.serve(async (req) => {
   const snapshot = {
     today, currency: 'SAR',
     rules: 'أسعار البيع وإجمالي الفواتير شاملة ضريبة 15%. التكلفة قبل الضريبة. الربح = السعر ÷ 1.15 − التكلفة. الهامش = الربح ÷ إجمالي الفاتورة شامل الضريبة. الحد الأدنى لطلب الجملة 500 ر.س. لا خصومات على طلبات المندوب. العميل غير نشط بعد 20 يوم بلا طلب. المرجع الرسمي للفواتير والمديونية أونكس برو.',
-    totals: { salesSAR: r2(totalSales), profitSAR: r2(totalProfit), marginPct: totalSales ? r2(totalProfit / totalSales * 100) : 0, unpaidSAR: r2(totalSales), note: 'كل الفواتير غير مسددة، تسجيل الدفعات لم يبن بعد' },
+    totals: { salesSAR: r2(totalSales), profitSAR: r2(totalProfit), marginPct: totalSales ? r2(totalProfit / totalSales * 100) : 0, collectedSAR: r2(balRows.reduce((s, b) => s + Number(b.paid), 0)), unpaidSAR: r2(balRows.reduce((s, b) => s + Number(b.due), 0)), overdueSAR: r2(balRows.filter(b => b.days_overdue > 0).reduce((s, b) => s + Number(b.due), 0)), note: 'المتبقي بعد الدفعات المسجلة في شاشة التحصيل' },
     products: products.map(p => ({ name: p.name, sku: p.sku, cost: Number(p.unit_cost), minWholesalePrice: Number(p.min_price), retail: Number(p.retail_price), perCarton: p.pieces_per_carton, stock: stockMap.get(p.id) ?? null, reorderLevel: p.min_stock, ...unit(p) })),
     customersWithOrders: customers.filter(c => c.orders > 0),
     customersCount: { total: customers.length, customers: customers.filter(c => c.status === 'customer').length, prospects: customers.filter(c => c.status === 'prospect').length },
     salesByMonth: byMonth,
-    openInvoices: orders.map(o => ({ no: o.order_no, customer: accName.get(o.account_id), date: o.order_date, daysOld: days(o.order_date), dueSAR: r2(o.total) })),
+    openInvoices: orders.filter(o => Number(balMap.get(o.id)?.due ?? o.total) > 0.005).map(o => { const b = balMap.get(o.id); return { no: o.order_no, customer: accName.get(o.account_id), date: o.order_date, daysOld: days(o.order_date), totalSAR: r2(o.total), paidSAR: r2(b?.paid), dueSAR: r2(b?.due ?? o.total), dueDate: b?.due_date, daysOverdue: b?.days_overdue ?? 0 } }),
     marketing: { spendByPlatform: spend, plan: (plan.data || []).find((x: { key: string }) => x.key === 'plan')?.value || null, budgetCapSAR: 15500 },
   }
 
