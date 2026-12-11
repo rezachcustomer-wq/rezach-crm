@@ -14,7 +14,6 @@ const VAT = 1.15
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   const key = Deno.env.get('ANTHROPIC_API_KEY')
-  if (!key) return json({ error: 'NO_KEY' }, 503)
   const model = Deno.env.get('ANTHROPIC_MODEL') || 'claude-sonnet-5-5'
 
   const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
@@ -89,6 +88,10 @@ Deno.serve(async (req) => {
 القواعد: لهجة سعودية بيضاء بسيطة للنصوص الإعلانية، وعربية واضحة مختصرة في الشرح. لا خصومات ولا أكواد خصم. الإفصاح أن المحتوى إعلان. صناع المحتوى بترخيص «موثوق». لا مقارنة مع علامات أخرى. لا ادعاءات صحية. الربح قبل المظاهر: لا تقترح صرفا فوق حد التعادل إلا بمبرر. لا تخترع أرقاما، وإذا البيانات ما تكفي قل ذلك. إجابات عملية مرقمة وقصيرة بدون نجوم أو رموز تنسيق.`
     : `أنت مستشار مبيعات وتحليل أرباح لشركة ريزاتش (علب شوكولاتة إيطالية) في السعودية، وتخاطب مديرها محمد.
 القواعد: عربية بسيطة مختصرة بلهجة سعودية بيضاء. ابدأ بالمعلومة المهمة. جمل قصيرة بدون نجوم أو رموز تنسيق. اعتمد فقط على البيانات أدناه ولا تخترع أرقاما، وإذا ما تكفي قل ذلك ووضح وش لازم يتسجل. اذكر الربح بالريال والهامش كنسبة منفصلة. نبه إذا سعر عميل قريب من الحد الأدنى أو تحته. لا تجامل: إذا الفكرة ضعيفة قل السبب. لا خصومات. توصيات عملية مرقمة مربوطة بالأرقام وأثرها على الربح. لا تنفذ أي تعديل، فقط اقترح.`
+
+  // النسخة المجانية: ترجع التعليمات والبيانات فقط، والسؤال يُفتح في Claude.ai باشتراك المستخدم
+  if (body.export) return json({ prompt: sys + '\n\nبيانات النظام الحالية (JSON):\n' + JSON.stringify(snapshot) })
+  if (!key) return json({ error: 'NO_KEY' }, 503)
 
   const messages = msgs.map((m: { role: string; content: string }) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: m.content }))
   while (messages.length && messages[0].role !== 'user') messages.shift()
