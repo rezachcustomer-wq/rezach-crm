@@ -1,5 +1,5 @@
 // المساعد الذكي لنظام ريزاتش: يبني لقطة من بيانات النظام بصلاحيات المستخدم نفسه (RLS)
-// ثم يرسل السؤال إلى Gemini. المفتاح يبقى سرا في Supabase (GEMINI_API_KEY) ولا يصل للمتصفح.
+// ثم يرسل السؤال إلى Claude من Anthropic. المفتاح يبقى سرا في Supabase (ANTHROPIC_API_KEY) ولا يصل للمتصفح.
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 
 const cors = {
@@ -13,9 +13,9 @@ const VAT = 1.15
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
-  const key = Deno.env.get('GEMINI_API_KEY')
+  const key = Deno.env.get('ANTHROPIC_API_KEY')
   if (!key) return json({ error: 'NO_KEY' }, 503)
-  const model = Deno.env.get('GEMINI_MODEL') || 'gemini-flash-latest'
+  const model = Deno.env.get('ANTHROPIC_MODEL') || 'claude-sonnet-5-5'
 
   const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
     global: { headers: { Authorization: req.headers.get('Authorization') || '' } },
@@ -90,20 +90,23 @@ Deno.serve(async (req) => {
     : `أنت مستشار مبيعات وتحليل أرباح لشركة ريزاتش (علب شوكولاتة إيطالية) في السعودية، وتخاطب مديرها محمد.
 القواعد: عربية بسيطة مختصرة بلهجة سعودية بيضاء. ابدأ بالمعلومة المهمة. جمل قصيرة بدون نجوم أو رموز تنسيق. اعتمد فقط على البيانات أدناه ولا تخترع أرقاما، وإذا ما تكفي قل ذلك ووضح وش لازم يتسجل. اذكر الربح بالريال والهامش كنسبة منفصلة. نبه إذا سعر عميل قريب من الحد الأدنى أو تحته. لا تجامل: إذا الفكرة ضعيفة قل السبب. لا خصومات. توصيات عملية مرقمة مربوطة بالأرقام وأثرها على الربح. لا تنفذ أي تعديل، فقط اقترح.`
 
-  const contents = msgs.map((m: { role: string; content: string }) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }))
-  if (!contents.length) return json({ error: 'EMPTY' }, 400)
+  const messages = msgs.map((m: { role: string; content: string }) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: m.content }))
+  while (messages.length && messages[0].role !== 'user') messages.shift()
+  if (!messages.length) return json({ error: 'EMPTY' }, 400)
 
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+    headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
     body: JSON.stringify({
-      systemInstruction: { parts: [{ text: sys + '\n\nبيانات النظام الحالية (JSON):\n' + JSON.stringify(snapshot) }] },
-      contents,
-      generationConfig: { temperature: 0.4, maxOutputTokens: 2048 },
+      model,
+      max_tokens: 2048,
+      temperature: 0.4,
+      system: sys + '\n\nبيانات النظام الحالية (JSON):\n' + JSON.stringify(snapshot),
+      messages,
     }),
   })
   const out = await res.json().catch(() => ({}))
-  if (!res.ok) return json({ error: res.status === 429 ? 'RATE_LIMIT' : 'AI_ERROR', detail: out?.error?.message || res.statusText }, res.status === 429 ? 429 : 502)
-  const text = (out?.candidates?.[0]?.content?.parts || []).map((p: { text?: string }) => p.text || '').join('').trim()
+  if (!res.ok) return json({ error: res.status === 429 ? 'RATE_LIMIT' : (res.status === 401 || /credit/i.test(out?.error?.message || '') ? 'BAD_KEY' : 'AI_ERROR'), detail: out?.error?.message || res.statusText }, res.status === 429 ? 429 : 502)
+  const text = (out?.content || []).map((p: { type: string; text?: string }) => p.type === 'text' ? p.text || '' : '').join('').trim()
   return json({ text: text || 'ما قدرت أطلع إجابة. جرب تعيد صياغة السؤال.' })
 })
