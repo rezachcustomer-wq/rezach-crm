@@ -31,6 +31,7 @@ export default function Dashboard() {
   const [overdueInvoices, setOverdueInvoices] = useState(0)
   const [lateActivities, setLateActivities] = useState(0)
   const [abcSales, setAbcSales] = useState<Record<string, number>>({})
+  const [ads, setAds] = useState({ spend: 0, revenue: 0, visible: false })
 
   const r = useMemo(() => periodRange(period), [period])
 
@@ -49,7 +50,7 @@ export default function Dashboard() {
         .gte('order.order_date', r.from).lte('order.order_date', r.to).neq('order.status', 'cancelled')
       if (channel !== 'all') { oq = oq.eq('source', channel); iq = iq.eq('order.source', channel) }
 
-      const [o, it, ac, tg, pay, inv, act, s90] = await Promise.all([
+      const [o, it, ac, tg, pay, inv, act, s90, cs, idl] = await Promise.all([
         oq,
         iq,
         supabase.from('accounts').select('id, legal_name, short_name, status, abc_class, abc_manual, last_order_at, first_order_at, balance, credit_limit, overdue_amount, max_overdue_days, city:cities(name)'),
@@ -58,6 +59,8 @@ export default function Dashboard() {
         supabase.from('invoices').select('amount, due_date, payments(amount)').lt('due_date', today),
         supabase.from('activities').select('id', { count: 'exact', head: true }).eq('status', 'planned').lt('due_at', new Date().toISOString()),
         supabase.from('sales_orders').select('account_id, total').neq('status', 'cancelled').gt('order_date', iso(d90)),
+        supabase.from('campaign_stats').select('spend, revenue').gte('stat_date', r.from).lte('stat_date', r.to),
+        supabase.from('influencer_deals').select('cost, revenue, status').gte('publish_date', r.from).lte('publish_date', r.to),
       ])
       if (cancel) return
       const firstErr = [o, it, ac, tg, pay, inv, act, s90].find(x => x.error)?.error
@@ -77,6 +80,13 @@ export default function Dashboard() {
       const by: Record<string, number> = { A: 0, B: 0, C: 0 }
       ;(s90.data || []).forEach((x: { account_id: string; total: number }) => { by[cls[x.account_id] || 'C'] += Number(x.total) })
       setAbcSales(by)
+      // بطاقة الإعلانات تظهر لمن يملك صلاحية التسويق فقط (غيرهم ترجع له صفوف صفر بسبب الحماية)
+      const dl = (idl.data || []).filter((d: { status: string }) => d.status !== 'cancelled')
+      setAds({
+        spend: (cs.data || []).reduce((a: number, x: { spend: number }) => a + Number(x.spend), 0) + dl.reduce((a: number, x: { cost: number }) => a + Number(x.cost), 0),
+        revenue: (cs.data || []).reduce((a: number, x: { revenue: number }) => a + Number(x.revenue), 0) + dl.reduce((a: number, x: { revenue: number }) => a + Number(x.revenue), 0),
+        visible: !cs.error && !idl.error,
+      })
       setLoading(false)
     }
     load()
@@ -212,6 +222,13 @@ export default function Dashboard() {
           <div className="value">{money(paid)}</div>
           <div className="sub">متأخر فوق 60 يوما {money(overdue60)}</div>
         </div>
+        {ads.visible && (
+          <div className="kpi">
+            <div className="label">الإعلانات (ROAS)</div>
+            <div className="value">{ads.spend > 0 ? `${(ads.revenue / ads.spend).toFixed(2)}x` : '-'}</div>
+            <div className="sub">مصروف {money(ads.spend)} · إيراد {money(ads.revenue)}</div>
+          </div>
+        )}
       </section>
 
       <section className="decide" aria-label="يحتاج قرارا اليوم">
