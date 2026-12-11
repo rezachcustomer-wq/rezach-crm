@@ -55,8 +55,8 @@ export default function Dashboard() {
         iq,
         supabase.from('accounts').select('id, legal_name, short_name, status, abc_class, abc_manual, last_order_at, first_order_at, balance, credit_limit, overdue_amount, max_overdue_days, city:cities(name)'),
         supabase.from('targets').select('period_start, period_end, amount, boxes').eq('level', 'company').lte('period_start', r.to).gte('period_end', r.from),
-        supabase.from('payments').select('amount').gte('paid_at', r.from).lte('paid_at', r.to),
-        supabase.from('invoices').select('amount, due_date, payments(amount)').lt('due_date', today),
+        supabase.from('order_payments').select('amount').is('voided_at', null).gte('paid_at', r.from).lte('paid_at', r.to),
+        supabase.from('order_balance').select('due').gt('days_overdue', 0).gt('due', 0.005),
         supabase.from('activities').select('id', { count: 'exact', head: true }).eq('status', 'planned').lt('due_at', new Date().toISOString()),
         supabase.from('sales_orders').select('account_id, total').neq('status', 'cancelled').gt('order_date', iso(d90)),
         supabase.from('campaign_stats').select('spend, revenue').gte('stat_date', r.from).lte('stat_date', r.to),
@@ -72,8 +72,7 @@ export default function Dashboard() {
       setAccounts(accs)
       setTargets((tg.data || []) as Target[])
       setPaid((pay.data || []).reduce((s, p) => s + Number(p.amount), 0))
-      setOverdueInvoices((inv.data || []).filter((i: { amount: number; payments: { amount: number }[] }) =>
-        Number(i.amount) - (i.payments || []).reduce((s, p) => s + Number(p.amount), 0) > 0.01).length)
+      setOverdueInvoices((inv.data || []).length)
       setLateActivities(act.count || 0)
       const cls: Record<string, string> = {}
       accs.forEach(a => { cls[a.id] = a.abc_manual || a.abc_class || 'C' })

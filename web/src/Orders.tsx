@@ -19,6 +19,7 @@ const STATUS: Record<string, [string, string]> = {
   new: ['مؤكد', 'st-planned'], preparing: ['قيد التجهيز', 'st-planned'], shipping: ['في الطريق', 'st-paused'],
   delivered: ['تم التوصيل', 'st-active'], cancelled: ['ملغي', 'st-cancelled'],
 }
+const PAY: Record<string, [string, string]> = { paid: ['مسددة', 'st-active'], partial: ['جزئي', 'st-paused'], unpaid: ['غير مسددة', 'st-planned'] }
 const MIN_WHOLESALE = 500
 export const pct2 = (r: number | null) => r == null ? '-' : `⁦${(r * 100).toFixed(2)}%⁩`
 
@@ -36,10 +37,11 @@ export default function Orders() {
   const [filter, setFilter] = useState('all')
   const [inv, setInv] = useState<Order | null>(null)
   const [creating, setCreating] = useState(false)
+  const [paid, setPaid] = useState<Record<string, { paid: number; due: number; st: string }>>({})
 
   const load = useCallback(async () => {
     setLoading(true); setError('')
-    const [b, me, o, p, a, pr, cp, st] = await Promise.all([
+    const [b, me, o, p, a, pr, cp, st, ob] = await Promise.all([
       supabase.from('brands').select('id').limit(1),
       supabase.auth.getUser().then(u => supabase.from('profiles').select('role').eq('id', u.data.user?.id || '').single()),
       supabase.from('sales_orders').select('id, order_no, account_id, order_date, status, vat_mode, total, onyx_invoice_no, notes, source, accounts(legal_name, customer_type), order_items(id, product_id, qty, unit_price, unit_cost, products(name, sku))').is('deleted_at', null).order('order_date', { ascending: false }),
@@ -48,6 +50,7 @@ export default function Orders() {
       supabase.from('products').select('id, name, sku, unit_cost, min_price, pieces_per_carton').is('deleted_at', null).order('sku'),
       supabase.from('customer_prices').select('account_id, product_id, price'),
       supabase.from('product_stock').select('product_id, available'),
+      supabase.from('order_balance').select('order_id, paid, due, pay_status'),
     ])
     setBrandId(b.data?.[0]?.id || '')
     setRole((me.data as { role?: string } | null)?.role || '')
@@ -65,6 +68,9 @@ export default function Orders() {
     const sm: Record<string, number> = {}
     for (const x of (st.data || []) as { product_id: string; available: number }[]) sm[x.product_id] = Number(x.available)
     setStock(sm)
+    const bm: Record<string, { paid: number; due: number; st: string }> = {}
+    for (const x of (ob.data || []) as { order_id: string; paid: number; due: number; pay_status: string }[]) bm[x.order_id] = { paid: Number(x.paid), due: Number(x.due), st: x.pay_status }
+    setPaid(bm)
     setLoading(false)
   }, [])
   useEffect(() => { load() }, [load])
@@ -77,6 +83,7 @@ export default function Orders() {
   const sales = live.reduce((s, o) => s + o.total, 0)
   const prof = live.reduce((s, o) => s + (profit[o.id]?.profit || 0), 0)
   const vat = live.reduce((s, o) => s + (profit[o.id]?.vat_amount || 0), 0)
+  const unpaid = live.reduce((s, o) => s + (paid[o.id]?.due ?? o.total), 0)
 
   async function setStatus(o: Order, status: string) {
     const r = await supabase.from('sales_orders').update({ status }).eq('id', o.id)
@@ -103,7 +110,7 @@ export default function Orders() {
         <div className="kpi"><div className="label">صافي الربح</div><div className="value">{sar2(prof)}</div><div className="sub">بعد خصم الضريبة والتكلفة</div></div>
         <div className="kpi"><div className="label">هامش الربح</div><div className="value">{pct2(sales ? prof / sales : 0)}</div><div className="sub">الربح ÷ المبيعات شامل الضريبة</div></div>
         <div className="kpi"><div className="label">ضريبة القيمة المضافة</div><div className="value">{sar2(vat)}</div><div className="sub">ضمن المبيعات، ليست ربحا</div></div>
-        <div className="kpi"><div className="label">غير مسدد</div><div className="value neg">{sar2(sales)}</div><div className="sub">المرجع الرسمي للمديونية: أونكس برو</div></div>
+        <div className="kpi"><div className="label">غير مسدد</div><div className="value neg">{sar2(unpaid)}</div><div className="sub">بعد الدفعات المسجلة في شاشة التحصيل</div></div>
       </section>
 
       <section className="card">
@@ -117,7 +124,7 @@ export default function Orders() {
         </div>
         {loading ? <div className="loading">جاري تحميل الطلبات...</div> : list.length === 0 ? <div className="empty">لا توجد طلبات</div> : (
           <div className="scroll"><table className="stack">
-            <thead><tr><th>رقم</th><th>التاريخ</th><th>العميل</th><th>الأصناف</th><th>الإجمالي</th><th>ربحنا</th><th>الهامش</th><th>الحالة</th><th></th></tr></thead>
+            <thead><tr><th>رقم</th><th>التاريخ</th><th>العميل</th><th>الأصناف</th><th>الإجمالي</th><th>ربحنا</th><th>الهامش</th><th>الحالة</th><th>السداد</th><th></th></tr></thead>
             <tbody>{list.map(o => {
               const p = profit[o.id]
               const st = STATUS[o.status] || [o.status, '']
@@ -131,6 +138,7 @@ export default function Orders() {
                   <td data-l="ربحنا" className="nowrap">{p ? sar2(p.profit) : '-'}</td>
                   <td data-l="الهامش">{pct2(p?.margin ?? null)}</td>
                   <td data-l="الحالة"><span className={'pill ' + st[1]}>{st[0]}</span></td>
+                  <td data-l="السداد">{o.status === 'cancelled' ? '-' : <span className={'pill ' + PAY[paid[o.id]?.st || 'unpaid'][1]}>{PAY[paid[o.id]?.st || 'unpaid'][0]}</span>}</td>
                   <td><div className="row-actions">
                     <button className="btn-secondary btn-xs" onClick={() => setInv(o)}>فاتورة</button>
                     {canEdit && o.status === 'new' && <button className="btn-secondary btn-xs" onClick={() => setStatus(o, 'delivered')}>تم التوصيل</button>}
@@ -141,10 +149,10 @@ export default function Orders() {
             })}</tbody>
           </table></div>
         )}
-        <p className="muted" style={{ margin: 0 }}>لا يحذف أي طلب. الإلغاء يرجع الكميات للمخزون ويبقى الطلب في السجل.</p>
+        <p className="muted" style={{ margin: 0 }}>لا يحذف أي طلب. الإلغاء يرجع الكميات للمخزون ويبقى الطلب في السجل. الطلب اللي عليه دفعات ما يلغى إلا بعد إلغاء دفعاته.</p>
       </section>
 
-      {inv && <Invoice o={inv} p={profit[inv.id]} onClose={() => setInv(null)} />}
+      {inv && <Invoice o={inv} p={profit[inv.id]} b={paid[inv.id]} onClose={() => setInv(null)} />}
       {creating && <NewOrder accounts={accounts} products={products} special={special} stock={stock} brandId={brandId}
         nextNo={String(Math.max(1000, ...orders.map(o => Number(o.order_no) || 0)) + 1)}
         onClose={() => setCreating(false)} onSaved={load} />}
@@ -160,13 +168,13 @@ function CancelBtn({ onConfirm }: { onConfirm: () => void }) {
 }
 
 // الفاتورة الداخلية: السعر قبل الضريبة، الضريبة منفصلة، الربح والهامش
-function Invoice({ o, p, onClose }: { o: Order; p?: Profit; onClose: () => void }) {
+function Invoice({ o, p, b, onClose }: { o: Order; p?: Profit; b?: { paid: number; due: number }; onClose: () => void }) {
   const ex = o.vat_mode === 'ex'
   const net = (price: number) => ex ? price : price / VAT
   const [copied, setCopied] = useState('')
   const text = [`فاتورة ريزاتش رقم ${o.order_no}`, `التاريخ: ${o.order_date}`, `العميل: ${o.accounts?.legal_name}`,
     ...o.order_items.map(i => `${i.products?.name} × ${i.qty} = ${(i.qty * i.unit_price * (ex ? VAT : 1)).toFixed(2)} ر.س`),
-    `الإجمالي: ${o.total.toFixed(2)} ر.س شامل الضريبة`].join('\n')
+    `الإجمالي: ${o.total.toFixed(2)} ر.س شامل الضريبة`, ...(b && b.paid > 0 ? [`المدفوع: ${b.paid.toFixed(2)} ر.س`, `المتبقي: ${b.due.toFixed(2)} ر.س`] : [])].join('\n')
   return (
     <Modal title={`فاتورة داخلية رقم ${o.order_no}`} onClose={onClose}>
       <div className="inv">
@@ -184,8 +192,8 @@ function Invoice({ o, p, onClose }: { o: Order; p?: Profit; onClose: () => void 
           <tr><td>الإجمالي قبل الضريبة</td><td>{sar2(p?.net_total || o.total / VAT)}</td></tr>
           <tr><td>ضريبة القيمة المضافة 15%</td><td>{sar2(p?.vat_amount || o.total - o.total / VAT)}</td></tr>
           <tr className="grand"><td>الإجمالي شامل الضريبة</td><td>{sar2(o.total)}</td></tr>
-          <tr><td>المدفوع</td><td>{sar2(0)}</td></tr>
-          <tr><td>المتبقي</td><td className="neg-text">{sar2(o.total)}</td></tr>
+          <tr><td>المدفوع</td><td>{sar2(b?.paid || 0)}</td></tr>
+          <tr><td>المتبقي</td><td className={(b?.due ?? o.total) > 0.005 ? 'neg-text' : ''}>{sar2(b?.due ?? (o.status === 'cancelled' ? 0 : o.total))}</td></tr>
         </tbody></table>
         <table className="mini-table totals profit"><tbody>
           <tr><td>ربحنا من الفاتورة</td><td>{sar2(p?.profit || 0)}</td></tr>

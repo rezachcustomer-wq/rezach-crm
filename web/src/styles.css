@@ -424,3 +424,23 @@ ol.rules { margin: 0; padding-inline-start: 20px; line-height: 1.9; font-size: v
 form.ask { display: flex; gap: 8px; flex-wrap: wrap; }
 form.ask input { flex: 1 1 220px; min-height: 44px; padding: 0 14px; border: 1px solid var(--field-border); border-radius: 10px; font: inherit; font-size: var(--fs-base); }
 @media print { .fab { display: none; } }
+
+/* ===== التحصيل ===== */
+.aging { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.aging-cell { display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--ivory); }
+.aging-cell span { font-size: var(--fs-xs); color: var(--muted); }
+.aging-cell span i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-inline-end: 6px; vertical-align: middle; }
+.aging-cell strong { font-size: var(--fs-lg); font-weight: var(--fw-bold); }
+.ag1 { background: var(--gold-light); } .ag2 { background: var(--gold-orange); } .ag3 { background: var(--gold-bronze); } .ag4 { background: var(--burgundy); }
+.aging-cell .bar > div.ag1, .aging-cell .bar > div.ag2, .aging-cell .bar > div.ag3, .aging-cell .bar > div.ag4 { box-shadow: none; }
+.credit-days { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line-soft); }
+.credit-days label { font-weight: var(--fw-medium); }
+.credit-days select { min-height: 40px; padding: 0 10px; border: 1px solid var(--field-border); border-radius: 10px; background: var(--surface); }
+tr.voided td { color: var(--muted); }
+tr.voided td strong { text-decoration: line-through; }
+.field textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--field-border); border-radius: 10px; font: inherit; line-height: var(--lh-body); resize: vertical; background: var(--surface); }
+a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+@media (max-width: 720px) { .aging { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.form-grid > .field { min-width: 0; }
+.field select { width: 100%; min-width: 0; text-overflow: ellipsis; }
+.field .link-btn { align-self: flex-start; color: var(--link); font-size: var(--fs-xs); margin-top: 2px; }
