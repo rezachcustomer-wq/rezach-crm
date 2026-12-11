@@ -231,30 +231,39 @@ export default function Dashboard() {
             <span className="hint">الخط المتقطع = المطلوب {byMonth ? 'كل شهر' : 'كل يوم'}</span>
           </div>
           <svg viewBox="0 0 600 220" role="img" aria-label="رسم المبيعات" style={{ width: '100%', height: 'auto' }}>
-            {[40, 90, 140].map(y => <line key={y} x1="0" y1={y} x2="600" y2={y} stroke="#EEF1F5" />)}
-            <line x1="0" y1="190" x2="600" y2="190" stroke="#CBD3DE" />
+            <defs>
+              {/* تدرج معدني للأعمدة: نحاسي في الأسفل وذهبي شمبانيا في الأعلى */}
+              <linearGradient id="barMetal" x1="0" y1="1" x2="0" y2="0">
+                <stop offset="0%" className="stop-bronze" />
+                <stop offset="45%" className="stop-orange" />
+                <stop offset="85%" className="stop-gold" />
+                <stop offset="100%" className="stop-champagne" />
+              </linearGradient>
+            </defs>
+            {[40, 90, 140].map(y => <line key={y} x1="0" y1={y} x2="600" y2={y} className="chart-grid" />)}
+            <line x1="0" y1="190" x2="600" y2="190" className="chart-base" />
             {buckets.map((b, i) => {
               const w = 600 / buckets.length
               const h = (b.value / maxV) * 170
               return (
                 <g key={b.key}>
-                  <rect x={600 - (i + 1) * w + w * 0.2} y={190 - h} width={w * 0.6} height={h} fill="#2E86DE" rx="2">
+                  <rect x={600 - (i + 1) * w + w * 0.2} y={190 - h} width={w * 0.6} height={h} fill="url(#barMetal)" rx="3">
                     <title>{b.label}: {money(b.value)}</title>
                   </rect>
                   {(buckets.length <= 12 || i % 5 === 0) && <text x={600 - (i + 0.5) * w} y="208" textAnchor="middle" className="chart-axis">{b.label}</text>}
                 </g>
               )
             })}
-            {perBucketTarget > 0 && <line x1="0" y1={190 - (perBucketTarget / maxV) * 170} x2="600" y2={190 - (perBucketTarget / maxV) * 170} stroke="#1E3A5F" strokeDasharray="6 6" strokeWidth="1.5" />}
+            {perBucketTarget > 0 && <line x1="0" y1={190 - (perBucketTarget / maxV) * 170} x2="600" y2={190 - (perBucketTarget / maxV) * 170} className="chart-target" strokeDasharray="6 6" strokeWidth="1.5" />}
             {sales === 0 && <text x="300" y="120" textAnchor="middle" className="chart-note">لا توجد مبيعات في هذه الفترة</text>}
           </svg>
         </div>
         <div className="card" style={{ flex: '1 1 280px' }}>
           <h2>المبيعات حسب القناة</h2>
-          {[['المندوب', chRep], ['متجر سلة', chSalla], ['ساكورا (طرف ذو علاقة)', chRel]].map(([n, v]) => (
+          {[['المندوب', chRep, ''], ['متجر سلة', chSalla, ' c2'], ['ساكورا (طرف ذو علاقة)', chRel, ' c3']].map(([n, v, c]) => (
             <div key={n as string} className="channel">
               <div className="list"><div className="item"><span>{n}</span><span>{money(v as number)}</span></div></div>
-              <div className="bar thick"><div style={{ width: `${((v as number) / chMax) * 100}%` }} /></div>
+              <div className={'bar thick' + c}><div style={{ width: `${((v as number) / chMax) * 100}%` }} /></div>
             </div>
           ))}
         </div>

@@ -32,7 +32,7 @@ export default function Layout({ session }: { session: Session }) {
   return (
     <div className="shell">
       <nav className="side" aria-label="القائمة الرئيسية">
-        <div className="logo"><img src="/logo-white.png" alt="ريزاتش REZACH" /></div>
+        <div className="logo"><img src="/logo-gold.png" alt="ريزاتش REZACH" /></div>
         {NAV.map(n => (
           <button key={n.key} className={'nav-item' + (page === n.key ? ' active' : '')} onClick={() => setPage(n.key)}>
             <span>{n.label}</span>{!n.ready && <span className="soon">قريبا</span>}
