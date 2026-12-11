@@ -410,7 +410,7 @@ input.qty { width: 90px; min-height: 40px; padding: 0 8px; border: 1px solid var
 ol.rules { margin: 0; padding-inline-start: 20px; line-height: 1.9; font-size: var(--fs-sm); }
 
 /* ---------- المساعد الذكي ---------- */
-.fab { position: fixed; inset-inline-start: 20px; bottom: 20px; z-index: 40; min-height: 48px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--metal); color: var(--ink); font: inherit; font-weight: var(--fw-semibold); cursor: pointer; box-shadow: var(--shine-inset), var(--shadow-gold); }
+.fab { position: fixed; inset-inline-end: 24px; bottom: 20px; z-index: 40; min-height: 48px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--metal); color: var(--ink); font: inherit; font-weight: var(--fw-semibold); cursor: pointer; box-shadow: var(--shine-inset), var(--shadow-gold); }
 .fab:hover { background: var(--metal-hover); }
 .modal.assistant { width: min(760px, 96vw); display: flex; flex-direction: column; gap: 12px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -547,3 +547,6 @@ details .check-list { margin-top: 8px; }
 .toolbar-row .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap; }
 .toolbar-row .seg button { white-space: nowrap; }
 .toolbar-row .seg::-webkit-scrollbar { display: none; }
+
+.nav-item.ai-item { color: var(--gold-light); border: 1px solid var(--side-line); margin-bottom: 8px; }
+.nav-item.ai-item:hover { color: #fff; }

@@ -52,6 +52,7 @@ export default function Layout({ session }: { session: Session }) {
     <div className="shell">
       <nav className="side" aria-label="القائمة الرئيسية">
         <div className="logo"><img src="/logo-gold.png" alt="ريزاتش REZACH" /></div>
+        <button className="nav-item ai-item" onClick={() => window.dispatchEvent(new Event('open-assistant'))}><span>✧ المساعد الذكي</span></button>
         {NAV.map(n => (
           <button key={n.key} className={'nav-item' + (page === n.key ? ' active' : '')} onClick={() => setPage(n.key)}>
             <span>{n.label}</span>{!n.ready && <span className="soon">قريبا</span>}

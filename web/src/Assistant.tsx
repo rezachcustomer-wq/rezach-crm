@@ -30,7 +30,9 @@ export default function Assistant() {
   useEffect(() => { box.current?.scrollTo({ top: box.current.scrollHeight }) }, [chat, busy])
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
-    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k)
+    const o = () => setOpen(true)
+    window.addEventListener('keydown', k); window.addEventListener('open-assistant', o)
+    return () => { window.removeEventListener('keydown', k); window.removeEventListener('open-assistant', o) }
   }, [])
 
   async function ask(text: string) {
