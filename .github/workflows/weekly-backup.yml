@@ -1,0 +1,36 @@
+# نسخة احتياطية أسبوعية لقاعدة بيانات ريزاتش
+# كل خميس الساعة 23:00 بتوقيت UTC = الجمعة 2:00 فجرا بتوقيت الرياض
+# تحتاج سرا واحدا في إعدادات المستودع: SUPABASE_DB_URL (رابط Session pooler مع كلمة المرور)
+name: weekly-backup
+
+on:
+  schedule:
+    - cron: "0 23 * * 4"
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Dump database
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -e
+          mkdir -p backup
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f backup/roles.sql --role-only
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f backup/schema.sql
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f backup/data.sql --use-copy --data-only
+          ls -la backup
+          test -s backup/schema.sql
+
+      - name: Save backup
+        uses: actions/upload-artifact@v4
+        with:
+          name: rezach-db-${{ github.run_number }}
+          path: backup/
+          retention-days: 90
