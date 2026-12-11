@@ -23,8 +23,8 @@ type Deal = { id: string; influencer_id: string; publish_date: string; cost: num
 type Content = { id: string; title: string; platform: string; format: string; publish_date: string; status: string; caption: string | null; link: string | null; campaign_id: string | null }
 type CouponOrder = { coupon_code: string; total: number; delivery_cost: number; order_items: { qty: number; unit_cost: number }[] }
 
-const TABS = [['overview', 'نظرة عامة'], ['campaigns', 'الحملات'], ['influencers', 'المؤثرون'], ['budgets', 'الميزانيات'], ['content', 'تقويم المحتوى']] as const
-type Tab = typeof TABS[number][0]
+const TABS = [['overview', 'نظرة عامة'], ['campaigns', 'الحملات'], ['budgets', 'الميزانيات']] as const
+type Tab = 'overview' | 'campaigns' | 'budgets' | 'influencers' | 'content'
 
 const ratio = (a: number, b: number) => (b > 0 ? a / b : 0)
 const roasText = (rev: number, spend: number) => (spend > 0 ? `${(rev / spend).toFixed(2)}x` : '-')
@@ -229,8 +229,8 @@ export default function Marketing() {
     return <div className="card"><h2>التسويق</h2><div className="empty">هذا القسم متاح للمدير ومسؤول التسويق ومسؤول المحتوى.</div></div>
   }
 
-  const visibleTabs = TABS.filter(([k]) => canEdit || k === 'content')
-  const current: Tab = visibleTabs.some(([k]) => k === tab) ? tab : 'content'
+  const visibleTabs = TABS.filter(() => canEdit)
+  const current: Tab = visibleTabs.some(([k]) => k === tab) ? tab : 'overview'
 
   return (
     <>

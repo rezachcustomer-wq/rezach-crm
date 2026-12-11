@@ -9,11 +9,21 @@ import Orders from './Orders'
 import LaunchPlan from './LaunchPlan'
 import Assistant from './Assistant'
 import Collection from './Collection'
+import Social from './Social'
+import Content from './Content'
+import Influencers from './Influencers'
+import Tracking from './Tracking'
+import Stores from './Stores'
 
 const NAV = [
   { key: 'dashboard', label: 'لوحة التحكم', ready: true },
   { key: 'marketing', label: 'التسويق', ready: true },
   { key: 'launch', label: 'خطة الإطلاق والسوشيال', ready: true },
+  { key: 'social', label: 'حسابات السوشيال', ready: true },
+  { key: 'content', label: 'المحتوى', ready: true },
+  { key: 'influencers', label: 'المؤثرون', ready: true },
+  { key: 'tracking', label: 'التتبع والتحويلات', ready: true },
+  { key: 'stores', label: 'المتاجر والقنوات', ready: true },
   { key: 'accounts', label: 'العملاء', ready: true },
   { key: 'orders', label: 'الطلبات والفواتير', ready: true },
   { key: 'products', label: 'المنتجات والأسعار', ready: true },
@@ -54,7 +64,7 @@ export default function Layout({ session }: { session: Session }) {
         </div>
       </nav>
       <main className="main">
-        {page === 'dashboard' ? <Dashboard /> : page === 'marketing' ? <Marketing /> : page === 'accounts' ? <Customers /> : page === 'products' ? <Products /> : page === 'orders' ? <Orders /> : page === 'launch' ? <LaunchPlan /> : page === 'collection' ? <Collection /> : (
+        {page === 'dashboard' ? <Dashboard /> : page === 'marketing' ? <Marketing /> : page === 'accounts' ? <Customers /> : page === 'products' ? <Products /> : page === 'orders' ? <Orders /> : page === 'launch' ? <LaunchPlan /> : page === 'collection' ? <Collection /> : page === 'social' ? <Social /> : page === 'content' ? <Content /> : page === 'influencers' ? <Influencers /> : page === 'tracking' ? <Tracking /> : page === 'stores' ? <Stores /> : (
           <div className="card">
             <h2>{current.label}</h2>
             <div className="empty">هذي الشاشة تحت البناء، وبتكون جاهزة في المراحل الجاية.</div>
