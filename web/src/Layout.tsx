@@ -3,10 +3,11 @@ import type { Session } from '@supabase/supabase-js'
 import { supabase } from './supabase'
 import Dashboard from './Dashboard'
 import Marketing from './Marketing'
+import Customers from './Customers'
 
 const NAV = [
   { key: 'dashboard', label: 'لوحة التحكم', ready: true },
-  { key: 'accounts', label: 'العملاء' },
+  { key: 'accounts', label: 'العملاء', ready: true },
   { key: 'deals', label: 'الصفقات' },
   { key: 'visits', label: 'الزيارات' },
   { key: 'orders', label: 'الطلبات وعروض الأسعار' },
@@ -47,7 +48,7 @@ export default function Layout({ session }: { session: Session }) {
         </div>
       </nav>
       <main className="main">
-        {page === 'dashboard' ? <Dashboard /> : page === 'marketing' ? <Marketing /> : (
+        {page === 'dashboard' ? <Dashboard /> : page === 'marketing' ? <Marketing /> : page === 'accounts' ? <Customers /> : (
           <div className="card">
             <h2>{current.label}</h2>
             <div className="empty">هذي الشاشة تحت البناء، وبتكون جاهزة في المراحل الجاية.</div>
