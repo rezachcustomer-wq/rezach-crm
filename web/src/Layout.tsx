@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './supabase'
 import Dashboard from './Dashboard'
+import Marketing from './Marketing'
 
 const NAV = [
   { key: 'dashboard', label: 'لوحة التحكم', ready: true },
@@ -10,6 +11,7 @@ const NAV = [
   { key: 'visits', label: 'الزيارات' },
   { key: 'orders', label: 'الطلبات وعروض الأسعار' },
   { key: 'collection', label: 'التحصيل' },
+  { key: 'marketing', label: 'التسويق', ready: true },
   { key: 'targets', label: 'المستهدفات' },
   { key: 'products', label: 'المنتجات' },
   { key: 'reports', label: 'التقارير' },
@@ -45,7 +47,7 @@ export default function Layout({ session }: { session: Session }) {
         </div>
       </nav>
       <main className="main">
-        {page === 'dashboard' ? <Dashboard /> : (
+        {page === 'dashboard' ? <Dashboard /> : page === 'marketing' ? <Marketing /> : (
           <div className="card">
             <h2>{current.label}</h2>
             <div className="empty">هذي الشاشة تحت البناء، وبتكون جاهزة في المراحل الجاية.</div>
