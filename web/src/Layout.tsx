@@ -7,6 +7,11 @@ import Customers from './Customers'
 import Products from './Products'
 import Orders from './Orders'
 import Campaign90 from './Campaign90'
+import Visits from './Visits'
+import Targets from './Targets'
+import Deals from './Deals'
+import Reports from './Reports'
+import SettingsPage from './Settings'
 import LaunchPlan from './LaunchPlan'
 import Assistant from './Assistant'
 import Collection from './Collection'
@@ -30,11 +35,11 @@ const NAV = [
   { key: 'orders', label: 'الطلبات والفواتير', ready: true },
   { key: 'products', label: 'المنتجات والأسعار', ready: true },
   { key: 'collection', label: 'التحصيل', ready: true },
-  { key: 'deals', label: 'الصفقات' },
-  { key: 'visits', label: 'الزيارات' },
-  { key: 'targets', label: 'المستهدفات' },
-  { key: 'reports', label: 'التقارير' },
-  { key: 'settings', label: 'الإعدادات' },
+  { key: 'deals', label: 'الصفقات', ready: true },
+  { key: 'visits', label: 'الزيارات', ready: true },
+  { key: 'targets', label: 'المستهدفات', ready: true },
+  { key: 'reports', label: 'التقارير', ready: true },
+  { key: 'settings', label: 'الإعدادات', ready: true },
 ]
 
 type Profile = { full_name: string; role: string; roles: { name_ar: string } | null }
@@ -67,7 +72,7 @@ export default function Layout({ session }: { session: Session }) {
         </div>
       </nav>
       <main className="main">
-        {page === 'dashboard' ? <Dashboard /> : page === 'marketing' ? <Marketing /> : page === 'accounts' ? <Customers /> : page === 'products' ? <Products /> : page === 'orders' ? <Orders /> : page === 'launch' ? <LaunchPlan /> : page === 'campaign90' ? <Campaign90 /> : page === 'collection' ? <Collection /> : page === 'social' ? <Social /> : page === 'content' ? <Content /> : page === 'influencers' ? <Influencers /> : page === 'tracking' ? <Tracking /> : page === 'stores' ? <Stores /> : (
+        {page === 'dashboard' ? <Dashboard /> : page === 'marketing' ? <Marketing /> : page === 'accounts' ? <Customers /> : page === 'products' ? <Products /> : page === 'orders' ? <Orders /> : page === 'launch' ? <LaunchPlan /> : page === 'campaign90' ? <Campaign90 /> : page === 'collection' ? <Collection /> : page === 'social' ? <Social /> : page === 'content' ? <Content /> : page === 'influencers' ? <Influencers /> : page === 'tracking' ? <Tracking /> : page === 'stores' ? <Stores /> : page === 'visits' ? <Visits /> : page === 'targets' ? <Targets /> : page === 'deals' ? <Deals /> : page === 'reports' ? <Reports /> : page === 'settings' ? <SettingsPage /> : (
           <div className="card">
             <h2>{current.label}</h2>
             <div className="empty">هذي الشاشة تحت البناء، وبتكون جاهزة في المراحل الجاية.</div>
