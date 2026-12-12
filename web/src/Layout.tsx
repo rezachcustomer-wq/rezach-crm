@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './supabase'
 import Dashboard from './Dashboard'
+import ScrollNav from './ScrollNav'
 import Marketing from './Marketing'
 import Customers from './Customers'
 import Products from './Products'
@@ -79,6 +80,7 @@ export default function Layout({ session }: { session: Session }) {
           </div>
         )}
       </main>
+      <ScrollNav />
       <Assistant />
     </div>
   )
