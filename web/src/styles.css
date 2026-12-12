@@ -725,12 +725,12 @@ tbody tr:hover { background: #F7F9FC; }
 .prank .pname { padding: 8px 12px 8px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
 
 /* زر الطلوع والنزول في الصفحة */
-.scroll-nav { position: fixed; left: 18px; top: 50%; transform: translateY(-50%); z-index: 39; display: flex; flex-direction: column; overflow: hidden; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(16, 24, 40, .12); }
+.scroll-nav { position: fixed; right: 256px; top: 50%; transform: translateY(-50%); z-index: 39; display: flex; flex-direction: column; overflow: hidden; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(16, 24, 40, .12); }
 .scroll-nav button { width: 40px; height: 40px; display: grid; place-items: center; border: 0; background: transparent; color: var(--bronze-text); cursor: pointer; transition: background .15s, color .15s; }
 .scroll-nav button + button { border-top: 1px solid var(--line); }
 .scroll-nav button:hover:not(:disabled) { background: var(--metal); color: #fff; }
 .scroll-nav button:disabled { color: var(--field-border); cursor: default; }
 @media print { .scroll-nav { display: none; } }
-@media (max-width: 720px) { .scroll-nav { left: 10px; top: auto; bottom: 76px; transform: none; } .scroll-nav button { width: 36px; height: 36px; } }
+@media (max-width: 720px) { .scroll-nav { right: 10px; top: auto; bottom: 76px; transform: none; } .scroll-nav button { width: 36px; height: 36px; } }
 /* العمود الجانبي ثابت بتمريره الخاص على الشاشات الكبيرة */
 @media (min-width: 721px) { .side { position: sticky; top: 0; height: 100vh; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(248, 196, 119, .35) transparent; } }
