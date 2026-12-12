@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from './supabase'
 import { money, num, daysBetween } from './format'
 import { FormModal, clean, arabicError, type Field } from './ui'
+import { CustomerDelete } from './Danger'
 
 // شاشة العملاء: بطاقات، فلاتر، بحث، وتعديل الحالة من نافذة العميل
 export type Account = {
@@ -29,6 +30,8 @@ export default function Customers() {
   const [rel, setRel] = useState<'' | 'customer' | 'prospect'>('')
   const [abc, setAbc] = useState('')
   const [modal, setModal] = useState<Account | 'new' | null>(null)
+  const [del, setDel] = useState<Account | null>(null)
+  const [note, setNote] = useState('')
 
   const load = useCallback(async () => {
     setLoading(true); setError('')
@@ -105,6 +108,7 @@ export default function Customers() {
       </header>
 
       {error && <div className="msg err">تعذر تحميل العملاء: {error}</div>}
+      {note && <div className="msg ok">{note}</div>}
 
       <section className="kpis">
         <div className="kpi primary"><div className="label">عملاء</div><div className="value">{num(k.customers)}</div><div className="sub">لهم فواتير</div></div>
@@ -153,7 +157,7 @@ export default function Customers() {
                   <td data-l="الفروع">{num(a.branches_count)}</td>
                   <td data-l="المشتريات">{sales[a.id] ? money(sales[a.id]) : '-'}</td>
                   <td data-l="آخر طلب">{a.last_order_at ? <>{a.last_order_at}<small className="muted"> {daysBetween(a.last_order_at) === 0 ? 'اليوم' : <>قبل {num(daysBetween(a.last_order_at))} يوم</>}</small></> : '-'}</td>
-                  {canEdit && <td><button className="btn-secondary btn-xs" onClick={() => setModal(a)}>تعديل</button></td>}
+                  {canEdit && <td><div className="row-actions"><button className="btn-secondary btn-xs" onClick={() => setModal(a)}>تعديل</button><button className="btn-secondary btn-xs danger" onClick={() => setDel(a)}>حذف</button></div></td>}
                 </tr>
               )
             })}</tbody>
@@ -161,6 +165,8 @@ export default function Customers() {
         )}
       </section>
 
+      {del && <CustomerDelete id={del.id} name={del.legal_name} onClose={() => setDel(null)}
+        onDone={async m => { setDel(null); setNote(m); setTimeout(() => setNote(''), 4000); await load() }} />}
       {modal && (
         <FormModal
           title={modal === 'new' ? 'عميل جديد' : 'تعديل: ' + modal.legal_name}

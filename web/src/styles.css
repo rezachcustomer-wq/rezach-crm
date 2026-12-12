@@ -577,3 +577,14 @@ details .check-list { margin-top: 8px; }
 @media (max-width: 700px) { .c90 .c90-phases { grid-template-columns: minmax(0, 1fr); } .c90 .c90-ph, .c90 .c90-ph:first-child { clip-path: none; border-radius: 8px; } }
 .c90 .c90-start { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; padding: 14px 18px; border-inline-start: 4px solid var(--c-blue); }
 .c90 .c90-start .field { min-width: 200px; margin: 0; }
+
+/* نافذة الحذف */
+.del-dialog { display: flex; flex-direction: column; gap: 14px; }
+.del-opts { display: flex; flex-direction: column; gap: 8px; }
+.del-opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--field-border); border-radius: 10px; cursor: pointer; }
+.del-opt.on { border-color: var(--danger-text); background: var(--danger-bg); }
+.del-opt input { margin-top: 4px; accent-color: var(--danger-text); }
+.del-opt span { display: flex; flex-direction: column; gap: 2px; }
+.del-opt small { color: var(--muted); }
+.btn.btn-danger { background: var(--danger-text); border-color: var(--danger-text); color: #fff; }
+.btn.btn-danger:disabled { opacity: .45; cursor: not-allowed; }

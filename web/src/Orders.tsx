@@ -1,3 +1,4 @@
+import { DeleteDialog } from './Danger'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from './supabase'
 import { num } from './format'
@@ -37,6 +38,8 @@ export default function Orders() {
   const [filter, setFilter] = useState('all')
   const [inv, setInv] = useState<Order | null>(null)
   const [creating, setCreating] = useState(false)
+  const [del, setDel] = useState<Order | null>(null)
+  const [note, setNote] = useState('')
   const [paid, setPaid] = useState<Record<string, { paid: number; due: number; st: string }>>({})
 
   const load = useCallback(async () => {
@@ -104,6 +107,7 @@ export default function Orders() {
       </header>
 
       {error && <div className="msg err">{error}</div>}
+      {note && <div className="msg ok">{note}</div>}
 
       <section className="kpis">
         <div className="kpi primary"><div className="label">المبيعات شامل الضريبة</div><div className="value">{sar2(sales)}</div><div className="sub">{num(live.length)} طلب غير ملغي</div></div>
@@ -143,15 +147,27 @@ export default function Orders() {
                     <button className="btn-secondary btn-xs" onClick={() => setInv(o)}>فاتورة</button>
                     {canEdit && o.status === 'new' && <button className="btn-secondary btn-xs" onClick={() => setStatus(o, 'delivered')}>تم التوصيل</button>}
                     {canEdit && o.status !== 'cancelled' && <CancelBtn onConfirm={() => setStatus(o, 'cancelled')} />}
+                    {canEdit && <button className="btn-secondary btn-xs danger" onClick={() => setDel(o)}>حذف</button>}
                   </div></td>
                 </tr>
               )
             })}</tbody>
           </table></div>
         )}
-        <p className="muted" style={{ margin: 0 }}>لا يحذف أي طلب. الإلغاء يرجع الكميات للمخزون ويبقى الطلب في السجل. الطلب اللي عليه دفعات ما يلغى إلا بعد إلغاء دفعاته.</p>
+        <p className="muted" style={{ margin: 0 }}>الإلغاء يرجع الكميات للمخزون ويبقى الطلب في السجل. الحذف يمسح الطلب ودفعاته نهائيا من الأرقام، وللمدير فقط.</p>
       </section>
 
+      {del && <DeleteDialog
+        title={'حذف الطلب ' + (del.order_no || '')}
+        summary={<>طلب {del.accounts?.legal_name} بتاريخ {del.order_date} بإجمالي {sar2(del.total)}{(paid[del.id]?.paid || 0) > 0 ? <> وعليه دفعات {sar2(paid[del.id].paid)}</> : null}. ينحذف مع أصنافه ودفعاته.</>}
+        onClose={() => setDel(null)}
+        onConfirm={async reason => {
+          const r = await supabase.rpc('delete_orders', { p_ids: [del.id], p_reason: reason })
+          if (r.error) return arabicError(r.error.message)
+          setDel(null); setNote('تم حذف الطلب ' + (del.order_no || '')); setTimeout(() => setNote(''), 3000)
+          await load()
+          return null
+        }} />}
       {inv && <Invoice o={inv} p={profit[inv.id]} b={paid[inv.id]} onClose={() => setInv(null)} />}
       {creating && <NewOrder accounts={accounts} products={products} special={special} stock={stock} brandId={brandId}
         nextNo={String(Math.max(1000, ...orders.map(o => Number(o.order_no) || 0)) + 1)}
