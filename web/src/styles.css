@@ -588,3 +588,11 @@ details .check-list { margin-top: 8px; }
 .del-opt small { color: var(--muted); }
 .btn.btn-danger { background: var(--danger-text); border-color: var(--danger-text); color: #fff; }
 .btn.btn-danger:disabled { opacity: .45; cursor: not-allowed; }
+
+/* زر المساعد العائم كان يغطي أزرار الجداول: في الكمبيوتر يكفي زر القائمة، وفي الجوال يصير دائرة صغيرة */
+@media (min-width: 721px) { .fab { display: none; } }
+@media (max-width: 720px) {
+  .fab { width: 48px; padding: 0; font-size: 0; inset-inline-end: 16px; bottom: 16px; }
+  .fab::before { content: "✧"; font-size: 22px; }
+  .main { padding-bottom: 80px; }
+}
