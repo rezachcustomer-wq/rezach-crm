@@ -1,6 +1,6 @@
 import { DeleteDialog } from './Danger'
-import { ProductName } from './Thumb'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { ProductName, ProductThumb } from './Thumb'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from './supabase'
 import { num } from './format'
 import { Modal, arabicError } from './ui'
@@ -102,14 +102,28 @@ export default function Orders() {
     await load()
   }
 
-  const items = (o: Order) => o.order_items.map(i => `${(i.products?.name || '').replace('ريزاتش ', '')} × ${i.qty}`).join('، ')
+  const [q, setQ] = useState('')
+  const [pay, setPay] = useState('all')
+  const shown = list.filter(o => {
+    const t = q.trim()
+    if (t && !(`${o.order_no || ''} ${o.onyx_invoice_no || ''} ${o.accounts?.legal_name || ''}`.includes(t))) return false
+    if (pay !== 'all' && (o.status === 'cancelled' || (paid[o.id]?.st || 'unpaid') !== pay)) return false
+    return true
+  })
+  const shownLive = shown.filter(o => o.status !== 'cancelled')
+  const shownSales = shownLive.reduce((s, o) => s + o.total, 0)
+  const shownProf = shownLive.reduce((s, o) => s + (profit[o.id]?.profit || 0), 0)
+  const shownDue = shownLive.reduce((s, o) => s + (paid[o.id]?.due ?? o.total), 0)
+  const counts: Record<string, number> = { all: orders.length }
+  orders.forEach(o => { counts[o.status] = (counts[o.status] || 0) + 1 })
+  const paidAmt = sales - unpaid
 
   return (
     <>
       <header className="page-head">
         <div>
           <h1>الطلبات والفواتير</h1>
-          <p>كل الإجماليات شاملة الضريبة 15%. الربح = صافي السعر بدون ضريبة ناقص التكلفة. الهامش = الربح ÷ إجمالي الفاتورة</p>
+          <p>كل المبالغ شاملة ضريبة القيمة المضافة 15%</p>
         </div>
         {canCreate && <button className="btn btn-sm" onClick={() => setCreating(true)}>+ طلب جديد</button>}
       </header>
@@ -117,52 +131,74 @@ export default function Orders() {
       {error && <div className="msg err">{error}</div>}
       {note && <div className="msg ok">{note}</div>}
 
-      <section className="kpis">
-        <div className="kpi primary"><div className="label">المبيعات شامل الضريبة</div><div className="value">{sar2(sales)}</div><div className="sub">{num(live.length)} طلب غير ملغي</div></div>
-        <div className="kpi"><div className="label">صافي الربح</div><div className="value">{sar2(prof)}</div><div className="sub">بعد خصم الضريبة والتكلفة</div></div>
-        <div className="kpi"><div className="label">هامش الربح</div><div className="value">{pct2(sales ? prof / sales : 0)}</div><div className="sub">الربح ÷ المبيعات شامل الضريبة</div></div>
+      <section className="kpis kpis-tiered" aria-label="ملخص الطلبات">
+        <div className="kpi primary"><div className="label">المبيعات</div><div className="value">{sar2(sales)}</div><div className="sub">{num(live.length)} طلب غير ملغي</div></div>
+        <div className="kpi"><div className="label">صافي الربح</div><div className="value">{sar2(prof)}</div><div className="sub">هامش {pct2(sales ? prof / sales : 0)} من المبيعات</div></div>
+        <div className="kpi"><div className="label">المتبقي على العملاء</div>{unpaid > 0.005 ? <div className="value neg">{sar2(unpaid)}</div> : <div className="value nil">كل الفواتير مسددة</div>}
+          <div className="bar"><div style={{ width: `${sales ? Math.min(100, paidAmt / sales * 100) : 0}%` }} /></div>
+          <div className="sub">محصل {sar2(paidAmt)} · {sales ? pct2(paidAmt / sales) : '0%'}</div></div>
+        <div className="kpi"><div className="label">عدد الطلبات</div><div className="value">{num(live.length)}</div><div className="sub">{num(counts.cancelled || 0)} ملغي</div></div>
+        <div className="kpi"><div className="label">متوسط الفاتورة</div><div className="value">{sar2(live.length ? sales / live.length : 0)}</div><div className="sub">للطلب الواحد</div></div>
+        <div className="kpi"><div className="label">هامش الربح</div><div className="value">{pct2(sales ? prof / sales : 0)}</div><div className="sub">الربح ÷ الفاتورة شامل الضريبة</div></div>
         <div className="kpi"><div className="label">ضريبة القيمة المضافة</div><div className="value">{sar2(vat)}</div><div className="sub">ضمن المبيعات، ليست ربحا</div></div>
-        <div className="kpi"><div className="label">غير مسدد</div><div className="value neg">{sar2(unpaid)}</div><div className="sub">بعد الدفعات المسجلة في شاشة التحصيل</div></div>
       </section>
 
-      <section className="card">
-        <div className="toolbar">
+      <section className="card orders-card">
+        <div className="ord-tools">
+          <div className="ord-search">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M20 20l-3.5-3.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+            <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="رقم الطلب أو اسم العميل" aria-label="بحث في الطلبات" />
+          </div>
           <div className="seg" role="group" aria-label="الحالة">
             {[['all', 'الكل'], ['new', 'مؤكد'], ['delivered', 'تم التوصيل'], ['cancelled', 'ملغي']].map(([v, l]) => (
-              <button key={v} className={filter === v ? 'on' : ''} onClick={() => setFilter(v)}>{l}</button>
+              <button key={v} className={filter === v ? 'on' : ''} onClick={() => setFilter(v)}>{l} <span className="seg-n">{num(counts[v] || 0)}</span></button>
             ))}
           </div>
-          <span className="count">{num(list.length)} طلب</span>
+          <label className="ord-pay"><span>السداد</span>
+            <select value={pay} onChange={e => setPay(e.target.value)}>
+              <option value="all">الكل</option><option value="unpaid">غير مسددة</option><option value="partial">جزئي</option><option value="paid">مسددة</option>
+            </select>
+          </label>
         </div>
-        {loading ? <div className="loading">جاري تحميل الطلبات...</div> : list.length === 0 ? <div className="empty">لا توجد طلبات</div> : (
-          <div className="scroll"><table className="stack">
-            <thead><tr><th>رقم</th><th>التاريخ</th><th>العميل</th><th>الأصناف</th><th>الإجمالي</th><th>ربحنا</th><th>الهامش</th><th>الحالة</th><th>السداد</th><th></th></tr></thead>
-            <tbody>{list.map(o => {
+        {loading ? <div className="loading">جاري تحميل الطلبات...</div> : shown.length === 0 ? <div className="empty">ما فيه طلبات تطابق البحث</div> : (
+          <div className="scroll"><table className="stack ord-table">
+            <thead><tr><th>الطلب</th><th>العميل</th><th>الأصناف</th><th className="n">الإجمالي</th><th className="n">الربح</th><th>الحالة</th><th>السداد</th><th></th></tr></thead>
+            <tbody>{shown.map(o => {
               const p = profit[o.id]
               const st = STATUS[o.status] || [o.status, '']
+              const b = paid[o.id]
+              const ps = PAY[b?.st || 'unpaid']
               return (
-                <tr key={o.id}>
-                  <td data-l="رقم"><strong>{o.order_no || '-'}</strong>{o.onyx_invoice_no && <span className="code-tag">{o.onyx_invoice_no}</span>}</td>
-                  <td data-l="التاريخ" className="nowrap">{o.order_date}</td>
-                  <td data-l="العميل">{o.accounts?.legal_name}</td>
-                  <td data-l="الأصناف">{items(o)}</td>
-                  <td data-l="الإجمالي" className="nowrap">{sar2(o.total)}</td>
-                  <td data-l="ربحنا" className="nowrap">{p ? sar2(p.profit) : '-'}</td>
-                  <td data-l="الهامش">{pct2(p?.margin ?? null)}</td>
+                <tr key={o.id} className={o.status === 'cancelled' ? 'is-cancelled' : ''}>
+                  <td data-l="الطلب"><button className="ord-no" onClick={() => setInv(o)}>{o.order_no || '-'}</button><small className="ord-date">{o.order_date}</small>{o.onyx_invoice_no && <span className="code-tag">{o.onyx_invoice_no}</span>}</td>
+                  <td data-l="العميل"><span className="ord-cust">{o.accounts?.legal_name}</span></td>
+                  <td data-l="الأصناف"><div className="ord-items">{o.order_items.map(i => (
+                    <span key={i.id} className="ord-item" title={i.products?.name || ''}><ProductThumb name={i.products?.name} sku={i.products?.sku} size={26} /><em>{(i.products?.name || '').replace('ريزاتش ', '')}</em><b>{num(i.qty)}</b></span>
+                  ))}</div></td>
+                  <td data-l="الإجمالي" className="n nowrap"><strong>{sar2(o.total)}</strong></td>
+                  <td data-l="الربح" className="n nowrap">{p ? <>{sar2(p.profit)}<small className="ord-sub">هامش {pct2(p.margin ?? null)}</small></> : '-'}</td>
                   <td data-l="الحالة"><span className={'pill ' + st[1]}>{st[0]}</span></td>
-                  <td data-l="السداد">{o.status === 'cancelled' ? '-' : <span className={'pill ' + PAY[paid[o.id]?.st || 'unpaid'][1]}>{PAY[paid[o.id]?.st || 'unpaid'][0]}</span>}</td>
+                  <td data-l="السداد">{o.status === 'cancelled' ? '-' : <><span className={'pill ' + ps[1]}>{ps[0]}</span>{b && b.due > 0.005 && b.st === 'partial' && <small className="ord-sub">باقي {sar2(b.due)}</small>}</>}</td>
                   <td><div className="row-actions">
-                    <button className="btn-secondary btn-xs" onClick={() => setInv(o)}>فاتورة</button>
-                    {canEdit && o.status === 'new' && <button className="btn-secondary btn-xs" onClick={() => setStatus(o, 'delivered')}>تم التوصيل</button>}
-                    {canEdit && o.status !== 'cancelled' && <CancelBtn onConfirm={() => setStatus(o, 'cancelled')} />}
-                    {canEdit && <button className="btn-secondary btn-xs danger" onClick={() => setDel(o)}>حذف</button>}
+                    <button className="btn-secondary btn-xs" onClick={() => setInv(o)}>الفاتورة</button>
+                    {canEdit && <RowMenu>
+                      {o.status === 'new' && <button onClick={() => setStatus(o, 'delivered')}>تم التوصيل</button>}
+                      {o.status !== 'cancelled' && <CancelBtn onConfirm={() => setStatus(o, 'cancelled')} />}
+                      <button className="danger" onClick={() => setDel(o)}>حذف الطلب</button>
+                    </RowMenu>}
                   </div></td>
                 </tr>
               )
             })}</tbody>
+            <tfoot><tr>
+              <td colSpan={3}>إجمالي {num(shownLive.length)} طلب{shown.length !== shownLive.length ? ` (بدون ${num(shown.length - shownLive.length)} ملغي)` : ''}</td>
+              <td className="n nowrap"><strong>{sar2(shownSales)}</strong></td>
+              <td className="n nowrap">{sar2(shownProf)}<small className="ord-sub">هامش {pct2(shownSales ? shownProf / shownSales : null)}</small></td>
+              <td colSpan={3}>{shownDue > 0.005 ? <>متبقي {sar2(shownDue)}</> : 'كلها مسددة'}</td>
+            </tr></tfoot>
           </table></div>
         )}
-        <p className="muted" style={{ margin: 0 }}>الإلغاء يرجع الكميات للمخزون ويبقى الطلب في السجل. الحذف يمسح الطلب ودفعاته نهائيا من الأرقام، وللمدير فقط.</p>
+        <p className="hint" style={{ margin: 0 }}>الربح = صافي السعر بدون ضريبة ناقص التكلفة. الهامش = الربح ÷ إجمالي الفاتورة شامل الضريبة. الإلغاء يرجع الكميات للمخزون ويبقى الطلب في السجل. الحذف يمسح الطلب ودفعاته نهائيا، وللمدير فقط.</p>
       </section>
 
       {del && <DeleteDialog
@@ -184,11 +220,28 @@ export default function Orders() {
   )
 }
 
+function RowMenu({ children }: { children: React.ReactNode }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const close = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false) }
+    document.addEventListener('mousedown', close)
+    return () => document.removeEventListener('mousedown', close)
+  }, [open])
+  return (
+    <div className="rmenu" ref={ref}>
+      <button className="btn-secondary btn-xs rmenu-btn" aria-label="خيارات أخرى" aria-expanded={open} onClick={() => setOpen(!open)}>⋯</button>
+      {open && <div className="rmenu-list" onClick={() => setOpen(false)}>{children}</div>}
+    </div>
+  )
+}
+
 function CancelBtn({ onConfirm }: { onConfirm: () => void }) {
   const [ask, setAsk] = useState(false)
   return ask
     ? <button className="btn-secondary btn-xs danger" onClick={onConfirm}>تأكيد الإلغاء؟</button>
-    : <button className="btn-secondary btn-xs" onClick={() => setAsk(true)}>إلغاء</button>
+    : <button className="btn-secondary btn-xs" onClick={e => { e.stopPropagation(); setAsk(true) }}>إلغاء الطلب</button>
 }
 
 // الفاتورة الداخلية: السعر قبل الضريبة، الضريبة منفصلة، الربح والهامش
@@ -203,8 +256,8 @@ function Invoice({ o, p, b, onClose }: { o: Order; p?: Profit; b?: { paid: numbe
     <Modal title={`فاتورة داخلية رقم ${o.order_no}`} onClose={onClose}>
       <div className="inv">
         <div className="inv-head">
-          <div><strong>ريزاتش REZACH</strong><small className="muted">فاتورة داخلية، المرجع الرسمي فاتورة أونكس برو</small></div>
-          <div><span>التاريخ: {o.order_date}</span><span>العميل: <strong>{o.accounts?.legal_name}</strong></span>{o.onyx_invoice_no && <span>أونكس: <span className="ltr-inline">{o.onyx_invoice_no}</span></span>}</div>
+          <div className="inv-brand"><img src="/logo.png" alt="ريزاتش REZACH" /><small className="muted">فاتورة داخلية، المرجع الرسمي فاتورة أونكس برو</small></div>
+          <div><span className="inv-pills"><span className={'pill ' + (STATUS[o.status] || ['', ''])[1]}>{(STATUS[o.status] || [o.status])[0]}</span>{o.status !== 'cancelled' && <span className={'pill ' + PAY[b?.due != null && b.due <= 0.005 ? 'paid' : (b?.paid || 0) > 0 ? 'partial' : 'unpaid'][1]}>{PAY[b?.due != null && b.due <= 0.005 ? 'paid' : (b?.paid || 0) > 0 ? 'partial' : 'unpaid'][0]}</span>}</span><span>التاريخ: {o.order_date}</span><span>العميل: <strong>{o.accounts?.legal_name}</strong></span>{o.onyx_invoice_no && <span>أونكس: <span className="ltr-inline">{o.onyx_invoice_no}</span></span>}</div>
         </div>
         <div className="scroll"><table>
           <thead><tr><th>الصنف</th><th>الكمية</th><th>السعر قبل الضريبة</th><th>السعر شامل</th><th>الإجمالي شامل</th></tr></thead>
