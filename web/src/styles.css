@@ -732,3 +732,11 @@ html { direction: ltr; }
 body { direction: rtl; }
 .side { direction: ltr; }
 .side > * { direction: rtl; }
+
+/* تمرير الصفحة الوسطى بشريط خاص على يسار العمود الأسود */
+@media screen and (min-width: 721px) {
+  html, body { height: 100%; overflow: hidden; }
+  .shell { height: 100vh; flex-wrap: nowrap; }
+  .main { height: 100vh; overflow-y: auto; direction: ltr; }
+  .main > * { direction: rtl; }
+}
