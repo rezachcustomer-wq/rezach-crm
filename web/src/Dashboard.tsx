@@ -173,7 +173,7 @@ export default function Dashboard() {
 
   // القنوات حسب حقل القناة في الطلب
   const chans: Record<string, number> = {}
-  cur.forEach(o => { const k = o.account?.is_related_party ? 'ساكورا (طرف ذو علاقة)' : CH_AR[o.channel || o.source] || o.channel || o.source; chans[k] = (chans[k] || 0) + Number(o.total) })
+  cur.forEach(o => { const k = o.account?.is_related_party ? 'ساكورا (طرف ذو علاقة)' : CH_AR[o.channel || o.source] || o.channel || o.source || 'بدون قناة'; chans[k] = (chans[k] || 0) + Number(o.total) })
   const chanList = Object.entries(chans).sort((a, b) => b[1] - a[1])
 
   const regions: Record<string, number> = {}
@@ -217,7 +217,7 @@ export default function Dashboard() {
       {error && <div className="msg err">تعذر تحميل البيانات: {error}</div>}
       {loading ? <div className="loading">جاري تحميل الأرقام...</div> : (<>
 
-      <section className="kpis" aria-label="المؤشرات الرئيسية">
+      <section className="kpis kpis-tiered" aria-label="المؤشرات الرئيسية">
         <div className="kpi primary">
           <div className="label">المبيعات مقابل المستهدف</div>
           <div className="value">{money(sales)}</div>
@@ -229,28 +229,28 @@ export default function Dashboard() {
         </div>
         <div className="kpi">
           <div className="label">الربح الفعلي</div>
-          <div className="value">{money(profit)}</div>
-          <div className="sub">هامش الربح {sales > 0 ? pct(profit / sales) : '0%'}</div>
+          {sales > 0 ? <div className="value">{money(profit)}</div> : <div className="value nil">ما فيه مبيعات بعد</div>}
+          <div className="sub">{sales > 0 ? <>هامش الربح {pct(profit / sales)}</> : 'يظهر الربح مع أول فاتورة'}</div>
+        </div>
+        <div className="kpi">
+          <div className="label">التحصيل</div>
+          {paid ? <div className="value">{money(paid)}</div> : <div className="value nil">ما فيه تحصيل بعد</div>}
+          <div className="sub">{overdue60 ? <>متأخر فوق 60 يوما {money(overdue60)}</> : 'ما فيه ديون متأخرة فوق 60 يوما'}</div>
         </div>
         <div className="kpi">
           <div className="label">الطلبات</div>
-          <div className="value">{num(cur.length)}</div>
-          <div className="sub">متوسط الطلب {money(cur.length ? sales / cur.length : 0)}</div>
+          {cur.length ? <div className="value">{num(cur.length)}</div> : <div className="value nil">ما فيه طلبات</div>}
+          <div className="sub">{cur.length ? <>متوسط الطلب {money(sales / cur.length)}</> : 'في هذي الفترة'}</div>
         </div>
         <div className="kpi">
           <div className="label">البوكسات المباعة</div>
-          <div className="value">{num(boxes)}</div>
+          {boxes ? <div className="value">{num(boxes)}</div> : <div className="value nil">ما انباع شي</div>}
           <div className="sub">{targetBoxes > 0 ? <>من مستهدف {num(targetBoxes)} بوكس</> : 'لا يوجد مستهدف بوكسات'}</div>
         </div>
         <div className="kpi">
           <div className="label">العملاء</div>
-          <div className="value">{num(active)} / {num(accounts.length)}</div>
+          <div className="value">{num(active)} <span className="of">نشط من {num(accounts.length)}</span></div>
           <div className="sub">جدد {num(newOnes)} · متوقفون {num(stopped)}</div>
-        </div>
-        <div className="kpi">
-          <div className="label">التحصيل</div>
-          <div className="value">{money(paid)}</div>
-          <div className="sub">متأخر فوق 60 يوما {money(overdue60)}</div>
         </div>
         {ads.visible && (
           <div className="kpi">

@@ -78,6 +78,11 @@ export default function Orders() {
     setLoading(false)
   }, [])
   useEffect(() => { load() }, [load])
+  useEffect(() => {
+    const id = sessionStorage.getItem('rz-open-order')
+    const o = id && orders.find(x => x.id === id)
+    if (o) { sessionStorage.removeItem('rz-open-order'); setInv(o) }
+  }, [orders])
 
   const canEdit = ['admin', 'manager'].includes(role)
   // المندوب المطلع يسجل فواتير جديدة فقط

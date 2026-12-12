@@ -728,10 +728,12 @@ tbody tr:hover { background: #F7F9FC; }
 @media (min-width: 721px) { .side { position: sticky; top: 0; height: 100vh; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(248, 196, 119, .35) transparent; } }
 
 /* شريط التمرير في جهة اليمين للصفحة وللعمود الجانبي */
-html { direction: ltr; }
-body { direction: rtl; }
-.side { direction: ltr; }
-.side > * { direction: rtl; }
+@media screen and (min-width: 721px) {
+  html { direction: ltr; }
+  body { direction: rtl; }
+  .side { direction: ltr; }
+  .side > * { direction: rtl; }
+}
 
 /* تمرير الصفحة الوسطى بشريط خاص على يسار العمود الأسود */
 @media screen and (min-width: 721px) {
@@ -740,3 +742,68 @@ body { direction: rtl; }
   .main { height: 100vh; overflow-y: auto; direction: ltr; }
   .main > * { direction: rtl; }
 }
+
+/* =================================================================
+   توحيد الهوية: كحلي غامق مع لمسات ذهبية تناسب العمود الجانبي
+   ================================================================= */
+:root {
+  --navy: #1E3A66; --navy-deep: #152A4B; --navy-soft: #E8EDF5;
+  --gold: #B8925A; --gold-soft: #F4ECDF;
+  --metal: var(--navy); --metal-hover: var(--navy-deep); --metal-bar: var(--gold); --metal-edge: var(--gold);
+  --bronze-text: #1E3A66; --gold-orange: #1E3A66; --gold-light: #A9B8D0; --gold-champagne: #E8EDF5;
+  --focus-ring: 0 0 0 3px rgba(30, 58, 102, .20);
+  --chart-1: #1E3A66; --chart-2: #B8925A;
+}
+.page-head h1::after { display: block; width: 36px; height: 2px; margin-top: 8px; border-radius: 0; background: var(--gold); }
+.kpi.primary { border-inline-start: 3px solid var(--gold); }
+.kpi.primary .value { color: var(--navy); }
+.bar > div { background: var(--gold); }
+.tab.active { color: var(--navy); }
+.tab.active::after { background: var(--gold); }
+.auth form::before { background: var(--gold); }
+.modal::before { background: var(--gold); }
+.av.A, .abc.A { background: var(--gold-soft); color: #7A5A2A; }
+.prank .pname { border-color: var(--line); }
+
+/* قيم فاضية بجملة هادية بدل صفر كبير */
+.kpis .kpi:nth-child(n) .value.nil { font-size: var(--fs-md); font-weight: var(--fw-medium); color: var(--muted); padding: 6px 0 2px; }
+.kpi .value .of { font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--muted); }
+
+/* ترتيب لوحة التحكم: ثلاث مؤشرات رئيسية كبيرة ثم الباقي أصغر */
+.kpis-tiered { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+.kpis-tiered > .kpi { grid-column: span 3; }
+.kpis-tiered > .kpi:nth-child(-n+3) { grid-column: span 4; padding: 20px 22px; }
+.kpis-tiered > .kpi:nth-child(-n+3) .value { font-size: 1.75rem; }
+.kpis-tiered > .kpi:nth-child(n+4) .value { font-size: var(--fs-xl); }
+@media (max-width: 1100px) { .kpis-tiered > .kpi, .kpis-tiered > .kpi:nth-child(-n+3) { grid-column: span 6; } }
+@media (max-width: 560px) { .kpis-tiered > .kpi, .kpis-tiered > .kpi:nth-child(-n+3) { grid-column: span 12; } }
+
+/* الشريط العلوي */
+.topbar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 16px; margin: 0 -32px 4px; padding: 12px 32px; background: rgba(255, 255, 255, .92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.tb-crumb { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: var(--muted); white-space: nowrap; }
+.tb-crumb i { font-style: normal; color: var(--gold); }
+.tb-crumb strong { color: var(--ink); font-weight: var(--fw-semibold); }
+.tb-search { position: relative; flex: 1 1 320px; max-width: 460px; display: flex; align-items: center; gap: 8px; padding: 0 12px; height: 38px; border: 1px solid var(--field-border); border-radius: 8px; background: var(--ivory); color: var(--muted); }
+.tb-search:focus-within { border-color: var(--navy); box-shadow: var(--focus-ring); background: #fff; }
+.tb-search input { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; height: 100%; color: var(--ink); }
+.tb-results { position: absolute; top: calc(100% + 6px); inset-inline: 0; z-index: 50; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 12px 32px rgba(16, 24, 40, .14); padding: 6px; display: flex; flex-direction: column; max-height: 360px; overflow-y: auto; }
+.tb-results button { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 0; background: none; border-radius: 6px; text-align: right; cursor: pointer; }
+.tb-results button:hover { background: var(--ivory); }
+.tb-txt { display: flex; flex-direction: column; min-width: 0; }
+.tb-txt b { font-weight: var(--fw-medium); color: var(--ink); }
+.tb-txt small { color: var(--muted); font-size: var(--fs-xs); }
+.tb-tag { flex: none; font-size: var(--fs-2xs); font-weight: var(--fw-semibold); padding: 2px 8px; border-radius: 4px; }
+.tb-tag.acc { background: var(--navy-soft); color: var(--navy); }
+.tb-tag.order { background: var(--gold-soft); color: #7A5A2A; }
+.tb-empty { padding: 10px; color: var(--muted); font-size: var(--fs-sm); }
+.tb-end { margin-inline-start: auto; display: flex; align-items: center; gap: 16px; white-space: nowrap; }
+.tb-date { font-size: var(--fs-sm); color: var(--muted); }
+.tb-user { display: flex; align-items: center; gap: 10px; padding-inline-start: 16px; border-inline-start: 1px solid var(--line); line-height: 1.3; }
+.tb-user b { display: block; font-size: var(--fs-sm); color: var(--ink); font-weight: var(--fw-semibold); }
+.tb-user small { font-size: var(--fs-xs); color: var(--muted); }
+.tb-av { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: var(--navy); color: #F4ECDF; font-size: var(--fs-xs); font-weight: var(--fw-semibold); box-shadow: inset 0 0 0 2px var(--gold); }
+@media (max-width: 1000px) { .tb-date, .tb-crumb { display: none; } }
+@media (max-width: 720px) { .topbar { position: static; margin: 0 -16px 0; padding: 10px 16px; flex-wrap: wrap; gap: 10px; } .tb-search { order: 3; flex: 1 1 100%; max-width: none; min-width: 0; } .tb-end { margin-inline-start: 0; } .tb-user { border: 0; padding: 0; } .tb-user small { display: none; } }
+@media print { .topbar { display: none; } }
+@media screen and (min-width: 721px) { .main { padding-top: 0; } }
+@media (max-width: 720px) { .main { padding-top: 0; } }

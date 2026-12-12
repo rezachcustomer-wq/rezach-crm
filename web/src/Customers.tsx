@@ -26,7 +26,7 @@ export default function Customers() {
   const [role, setRole] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [q, setQ] = useState('')
+  const [q, setQ] = useState(() => { const v = sessionStorage.getItem('rz-cust-q') || ''; sessionStorage.removeItem('rz-cust-q'); return v })
   const [rel, setRel] = useState<'' | 'customer' | 'prospect'>('')
   const [abc, setAbc] = useState('')
   const [modal, setModal] = useState<Account | 'new' | null>(null)
