@@ -5,101 +5,113 @@ import { VAT, sar2 } from './Products'
 import { pct2 } from './Orders'
 import { BarChart, ChartCard, Metric, RankBars } from './Charts'
 
-// خطة تسويق ريزاتش 90 يوما (ملف PDF من 1 نوفمبر 2026 إلى 29 يناير 2027)
-// الأرقام الثابتة هنا من الخطة، والفعلي يُقرأ من النظام: الطلبات، صرف الإعلانات، الزيارات
-// ألوان ملف الخطة نفسه
+// خطة ريزاتش 90 يوم: تيك توك أولا
+// مبنية على خطة الـ PDF (الأهداف والميدان والتسعير) مع محرك محتوى من 10 فيديوهات تيك توك أساسية
+// الأرقام الثابتة هنا من الخطة، والفعلي يُقرأ من النظام: الطلبات، الصرف، الزيارات، المحتوى
 const C = { navy: '#12239E', blue: '#118DFF', green: '#1AAB40', orange: '#E66C37', grey: '#B3B0AD', red: '#D64550' }
 const PH_COLOR = [C.navy, C.blue, C.green]
-// كل التواريخ تنحسب من تاريخ البداية المحفوظ (اليوم 1)، فلو تغير التاريخ تتحرك الخطة كلها
 const DEFAULT_START = '2026-12-13'
 const addDays = (d: string, n: number) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10) }
+
+// هدفان: الأساسي عند تكلفة طلب 25 ريال، والطموح عند 15 ريال
 const MONTHS = [
-  { n: 'الشهر 1', d: [0, 29], sales: 25000, boxes: 250 },
-  { n: 'الشهر 2', d: [30, 59], sales: 50000, boxes: 500 },
-  { n: 'الشهر 3', d: [60, 89], sales: 70000, boxes: 730 },
+  { n: 'الشهر 1', d: [0, 29], base: 20000, sales: 25000, bBoxes: 200, boxes: 250 },
+  { n: 'الشهر 2', d: [30, 59], base: 40000, sales: 50000, bBoxes: 400, boxes: 500 },
+  { n: 'الشهر 3', d: [60, 89], base: 50000, sales: 70000, bBoxes: 520, boxes: 730 },
 ]
+const BASE_TOTAL = 110000, STRETCH_TOTAL = 145000, BASE_BOXES = 1120, STRETCH_BOXES = 1480
 const PHASES = [
   {
-    k: 'p1', n: 'التجهيز والتشويق', d: [0, 13], goal: 'جاهزية كاملة وقائمة انتظار',
+    k: 'q1', n: 'التجهيز', d: [0, 13], goal: 'الحساب والتتبع والفيديوهات جاهزة قبل أول ريال إعلان',
     tasks: [
-      ['brand', 'اعتماد الهوية البصرية'],
-      ['clips', 'تصوير 10 فيديوهات تيك توك (السكربتات في صفحة المحتوى) و3 بدايات مختلفة لكل فيديو للإعلان'],
-      ['pages', 'فتح صفحات المنتج على حلازون وجسور الحلا'],
-      ['creators', 'إرسال 20 بوكس لصناع محتوى صغار في الرياض (5 إلى 50 ألف متابع)'],
-      ['wait', 'قائمة انتظار بخصم 10% للمسجلين'],
-      ['lists', 'تجهيز عرض المتاجر والشركات وتحديد 100 متجر و40 شركة'],
+      ['acct', 'تجهيز حساب تيك توك: الاسم، البايو، رابط الطلب، صورة الحساب'],
+      ['pixel', 'تركيب بكسل تيك توك والتأكد من وصول حدث الشراء'],
+      ['shoot', 'تصوير الـ 10 فيديوهات الأساسية، ولكل فيديو 3 بدايات مختلفة'],
+      ['seed', 'نشر 6 منشورات على الأقل قبل الإطلاق، منها فيديوهات التشويق'],
+      ['pages', 'فتح صفحات المنتج في حلازون وجسور الحلا ومعرفة العمولة'],
+      ['creators', 'إرسال 20 بوكس لصناع محتوى صغار في الرياض وأخذ إذن الإعلان على فيديوهاتهم'],
+      ['wait', 'قائمة انتظار بخصم 10% من فيديوهات التشويق'],
+      ['lists', 'تحديد 100 متجر و40 شركة للزيارات'],
     ],
   },
   {
-    k: 'p2', n: 'الإطلاق', d: [14, 44], goal: '50 ألف ريال في الشهر الثاني',
+    k: 'q2', n: 'الإطلاق والاختبار', d: [14, 44], goal: 'نعرف أي فيديو وأي بداية تبيع بأقل من 25 ريال للطلب',
     tasks: [
-      ['launch', 'الإطلاق في اليوم 15 بحملة «هدية تُفتح قبل أن تُؤكل»'],
-      ['weekly', 'نشر فيديوهات تيك توك حسب جدول المحتوى، وإعادة نشرها على سناب وإنستقرام'],
-      ['bf', 'عرض إطلاق واحد فقط: خصم 15% على الكبير، أو بوكس صغير هدية عند شراء 3، وليس الاثنين'],
-      ['stores25', 'زيارة 25 متجرا وإغلاق 8 على الأقل'],
-      ['corp15', 'زيارة 15 شركة وتقديم عينات'],
-    ],
-  },
-  {
-    k: 'p3', n: 'الانتشار', d: [45, 89], goal: '70 ألف ريال في الشهر الثالث',
-    tasks: [
-      ['ny', 'عروض الموسم: رمضان ويوم التأسيس، وبوكسات بأسماء الشركات'],
-      ['expand', 'توسيع الإعلان إلى جدة والشرقية والقصيم بعد ثبات تكلفة الشحن'],
-      ['ref', 'برنامج إحالة: خصم 10% للمُحيل والمُحال'],
-      ['ramadan', 'حجز مسبق لهدايا رمضان والعيد وضيافة المجالس'],
-      ['stores60', 'زيارة 60 متجرا إضافيا و25 شركة'],
+      ['launch', 'الإطلاق بفيديو فتح البوكس الكامل'],
+      ['test', 'تشغيل الـ 30 نسخة إعلان 3 أيام، ثم إيقاف أضعف 20% ونقل ميزانيتها'],
+      ['phone', 'فيديوهين بالجوال كل أسبوع: تجهيز الطلبات، التغليف، ردة فعل العملاء'],
+      ['spark', 'تحويل أفضل فيديوهات صناع المحتوى إلى إعلانات'],
+      ['repost', 'إعادة نشر كل فيديو في سناب وريلز إنستقرام'],
+      ['offer', 'عرض إطلاق واحد فقط: خصم 15% على الكبير، أو بوكس صغير هدية عند شراء 3'],
+      ['field', 'زيارة 25 متجرا و15 شركة، وإغلاق 8 متاجر على الأقل'],
       ['rep', 'قرار مندوب إضافي بدوام جزئي أو بعمولة (اليوم 30)'],
+    ],
+  },
+  {
+    k: 'q3', n: 'موسم رمضان', d: [45, 89], goal: 'أعلى مبيعات في الخطة: ضيافة رمضان وعيديات العيد',
+    tasks: [
+      ['scale', 'نقل أغلب الميزانية للفيديوهات الرابحة فقط'],
+      ['retarget', 'إعادة استهداف من شاهد نص الفيديو أو زار صفحة المنتج'],
+      ['ramadan', 'فيديو ضيافة رمضان وحجز مسبق قبل رمضان بأسبوع'],
+      ['corp', 'بوكسات الشركات لرمضان والعيد بسعر 110 ريال فأكثر'],
+      ['eid', 'فيديو عيديات العيد قبل العيد بأسبوعين'],
+      ['field3', 'زيارة 60 متجرا و25 شركة'],
+      ['expand', 'التوسع لجدة والشرقية والقصيم بعد معرفة تكلفة الشحن'],
     ],
   },
 ] as const
 const SEASON: [string, string][] = [['رأس السنة', '2027-01-01'], ['بداية رمضان (تقريبي)', '2027-02-08'], ['يوم التأسيس', '2027-02-22'], ['عيد الفطر (تقريبي)', '2027-03-10']]
 type Bucket = { k: string; n: string; amount: number; pl: string[] }
-const BUDGETS: Record<'plan' | 'proposed', { total: number; buckets: Bucket[]; timing: [string, number][] }> = {
+const BUDGETS: Record<'plan' | 'proposed', { label: string; total: number; buckets: Bucket[]; timing: [string, number][] }> = {
   plan: {
+    label: 'خطة الـ PDF',
     total: 10000,
     buckets: [
-      { k: 'snaptok', n: 'سناب وتيك توك', amount: 4000, pl: ['snapchat', 'tiktok'] },
-      { k: 'creators', n: 'صناع المحتوى', amount: 3000, pl: ['influencers'] },
+      { k: 'tiktok', n: 'سناب وتيك توك', amount: 4000, pl: ['snapchat', 'tiktok'] },
       { k: 'insta', n: 'إنستقرام', amount: 1500, pl: ['meta'] },
-      { k: 'boost', n: 'تعزيز الأفضل أداء', amount: 1500, pl: ['google', 'x', 'other'] },
+      { k: 'retarget', n: 'تعزيز الأفضل أداء', amount: 1500, pl: ['google', 'x', 'other'] },
+      { k: 'creators', n: 'صناع المحتوى', amount: 3000, pl: ['influencers'] },
     ],
     timing: [['الأيام 1 إلى 45', 7000], ['الأيام 46 إلى 90', 3000]],
   },
   proposed: {
+    label: 'خطة تيك توك أولا',
     total: 15000,
     buckets: [
-      { k: 'snaptok', n: 'سناب وتيك توك', amount: 5500, pl: ['snapchat', 'tiktok'] },
-      { k: 'insta', n: 'إنستقرام', amount: 2000, pl: ['meta'] },
-      { k: 'retarget', n: 'إعادة الاستهداف وقوقل', amount: 1000, pl: ['google', 'x'] },
-      { k: 'boost', n: 'تعزيز الأفضل أداء', amount: 1000, pl: ['other'] },
-      { k: 'creators', n: 'صناع المحتوى', amount: 3500, pl: ['influencers'] },
-      { k: 'production', n: 'إنتاج المحتوى', amount: 2000, pl: [] },
+      { k: 'tiktok', n: 'إعلانات تيك توك', amount: 6500, pl: ['tiktok'] },
+      { k: 'snap', n: 'إعلانات سناب', amount: 1500, pl: ['snapchat'] },
+      { k: 'insta', n: 'ريلز إنستقرام', amount: 1000, pl: ['meta'] },
+      { k: 'retarget', n: 'إعادة الاستهداف', amount: 1000, pl: ['google', 'x', 'other'] },
+      { k: 'creators', n: 'صناع المحتوى', amount: 3000, pl: ['influencers'] },
+      { k: 'production', n: 'تصوير الـ 10 فيديوهات', amount: 2000, pl: [] },
     ],
-    timing: [['التجهيز: إنتاج وهدايا صناع المحتوى', 3500], ['الإطلاق', 5000], ['الانتشار وموسم رمضان', 6500]],
+    timing: [['التجهيز: تصوير وهدايا صناع المحتوى', 3500], ['الإطلاق والاختبار', 5000], ['موسم رمضان', 6500]],
   },
 }
-const CPA_CAP = 25
-const MIX = [{ n: 'المستهلكون', sales: 45000, boxes: 440 }, { n: 'المتاجر', sales: 15000, boxes: 190 }, { n: 'الشركات', sales: 10000, boxes: 100 }]
+const CPA_CAP = 25, CPA_GOOD = 15, AOV = 140
+const MIX = [{ n: 'المستهلكون', base: 70000 }, { n: 'المتاجر', base: 25000 }, { n: 'الشركات', base: 15000 }]
 const DECISIONS: [string, string, string][] = [
-  ['vat', 'حرج', 'تأكيد هل التكلفة شاملة الضريبة قبل أي توقيع مع المتاجر'],
+  ['vat', 'حرج', 'تأكيد التكلفة مع المحاسب: الخطة 87 و38، والنظام 67.05 و25.45 قبل الضريبة'],
+  ['fees', 'حرج', 'معرفة عمولة حلازون وجسور الحلا قبل الإطلاق'],
   ['small42', 'مهم', 'رفع سعر الصغير للمتاجر إلى 42 ريال على الأقل'],
   ['apps', 'مهم', 'على تطبيقات التوصيل: الصغير فقط، أو رفع السعر 15%'],
   ['corp110', 'مهم', 'تسعير بوكسات الشركات المخصصة بالاسم بـ 110 ريال فأكثر'],
-  ['bf1', 'مهم', 'الجمعة البيضاء: عرض واحد وليس عرضين معا'],
-  ['visits85', 'تنبيه', 'حسم عدد المتاجر: 85 زيارة مخططة وليس 100. إما رفع المرحلة 3 إلى 75 أو اعتماد 85'],
-  ['log', 'تشغيل', 'سجل زيارات موحد: المتجر، التاريخ، النتيجة، موعد المتابعة'],
-  ['sunday', 'تشغيل', 'مراجعة أسبوعية للوحة المؤشرات كل أحد'],
+  ['offer1', 'مهم', 'عرض إطلاق واحد فقط، وليس خصم وهدية مع بعض'],
+  ['aov', 'تشغيل', 'قياس متوسط طلب المستهلك في أول أسبوعين وتعديل الأهداف عليه'],
+  ['sunday', 'تشغيل', 'مراجعة أسبوعية لهذي الصفحة كل أحد'],
 ]
-const MISSING = ['نسبة المبيعات بين الأفراد والمتاجر والشركات', 'أسعار المنافسين: هانوفرين وفهدة', 'عمولة حلازون وجسور الحلا وتطبيقات التوصيل', 'تكلفة الشحن من القصيم إلى الرياض والمدن الأخرى', 'عدد القطع ووزن البوكس ومدة الصلاحية والنكهات', 'المخزون الحالي وتاريخ جاهزية الإنتاج']
+const MISSING = ['متوسط قيمة طلب المستهلك الفعلي', 'عمولة حلازون وجسور الحلا وتطبيقات التوصيل', 'أسعار المنافسين: هانوفرين وفهدة', 'تكلفة الشحن من القصيم إلى الرياض والمدن الأخرى', 'عدد القطع ووزن البوكس ومدة الصلاحية والنكهات', 'المخزون الحالي وتاريخ جاهزية الإنتاج']
 const CONSUMER = ['tiktok', 'snapchat', 'instagram', 'facebook', 'google', 'youtube', 'x', 'influencer', 'whatsapp', 'direct', 'delivery_app']
 const CORP = /شرك|فندق|فنادق|عياد|عقار|حفلات|مؤسس/
-const TABS = [['track', 'المتابعة'], ['phases', 'المراحل والمهام'], ['budget', 'الميزانية'], ['field', 'المبيعات الميدانية'], ['review', 'المراجعة والقرارات']] as const
+const ST_AR: Record<string, string> = { idea: 'فكرة', preparing: 'قيد التجهيز', pending_approval: 'بانتظار الموافقة', ready: 'جاهز', published: 'منشور', analyzed: 'تم التحليل' }
+const TABS = [['track', 'المتابعة'], ['content', 'محتوى تيك توك'], ['phases', 'المراحل والمهام'], ['budget', 'الميزانية'], ['field', 'المبيعات الميدانية'], ['review', 'القرارات']] as const
 type Tab = typeof TABS[number][0]
 
 type Order = { id: string; order_date: string; total: number; channel: string | null; account: { customer_type: string; activity: string | null } | null }
 type Item = { boxes: number; order: { id: string } }
 type Done = Record<string, boolean>
 type Prod = { sku: string; unit_cost: number }
+type Post = { id: string; title: string; format: string; publish_date: string; status: string; res_views: number | null; res_orders: number | null }
 
 const today = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10)
 const fmtD = (s: string) => new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(s + 'T00:00:00Z'))
@@ -122,24 +134,25 @@ export default function Campaign90() {
   const [spend, setSpend] = useState<Record<string, { spend: number; orders: number }>>({})
   const [visits, setVisits] = useState<{ at: string; ordered: boolean }[]>([])
   const [prods, setProds] = useState<Prod[]>([])
+  const [posts, setPosts] = useState<Post[]>([])
   const [start, setStart] = useState('')
   const [draft, setDraft] = useState('')
-  const [mode, setMode] = useState<'plan' | 'proposed'>('plan')
+  const [mode, setMode] = useState<'plan' | 'proposed'>('proposed')
   const START = start || DEFAULT_START, END = addDays(START, 89)
   const dayNo = (d: string) => Math.floor((Date.parse(d) - Date.parse(START)) / 864e5) + 1
 
-  // الإعدادات أول، لأن تاريخ البداية يحدد فترة الطلبات
+  // الإعدادات أول، لأن تاريخ البداية يحدد فترة البيانات
   useEffect(() => {
     supabase.from('marketing_settings').select('value').eq('key', 'plan90').then(({ data }) => {
       const v = (data?.[0]?.value || {}) as { done?: Done; startDate?: string; budget?: 'plan' | 'proposed' }
-      setDone(v.done || {}); setStart(v.startDate || DEFAULT_START); setDraft(v.startDate || DEFAULT_START); setMode(v.budget || 'plan')
+      setDone(v.done || {}); setStart(v.startDate || DEFAULT_START); setDraft(v.startDate || DEFAULT_START); setMode(v.budget || 'proposed')
     })
   }, [])
 
   const load = useCallback(async () => {
     if (!start) return
     setLoading(true); setError('')
-    const [b, me, o, it, cs, inf, ac, p] = await Promise.all([
+    const [b, me, o, it, cs, inf, ac, p, ci] = await Promise.all([
       supabase.from('brands').select('id').limit(1),
       supabase.auth.getUser().then(u => supabase.from('profiles').select('role').eq('id', u.data.user?.id || '').single()),
       supabase.from('sales_orders').select('id, order_date, total, channel, account:accounts(customer_type, activity)').neq('status', 'cancelled').gte('order_date', START).lte('order_date', END),
@@ -148,6 +161,7 @@ export default function Campaign90() {
       supabase.from('influencer_deals').select('cost, orders, status, publish_date').gte('publish_date', START).lte('publish_date', END),
       supabase.from('activities').select('due_at, status, visit_details(result)').eq('kind', 'visit').eq('status', 'done').is('deleted_at', null).gte('due_at', START).lte('due_at', END + 'T23:59:59'),
       supabase.from('products').select('sku, unit_cost').is('deleted_at', null),
+      supabase.from('content_items').select('id, title, format, publish_date, status, res_views, res_orders').eq('platform', 'tiktok').is('deleted_at', null).gte('publish_date', addDays(START, -7)).lte('publish_date', END).order('publish_date'),
     ])
     const err = [o, it].find(x => x.error)?.error
     if (err) { setError(err.message); setLoading(false); return }
@@ -167,6 +181,7 @@ export default function Campaign90() {
       return { at: (v.due_at || '').slice(0, 10), ordered: d?.result === 'ordered' }
     }))
     setProds(((p.data || []) as Prod[]).map(x => ({ ...x, unit_cost: Number(x.unit_cost) })))
+    setPosts((ci.data || []) as Post[])
     setLoading(false)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [start])
@@ -189,25 +204,22 @@ export default function Campaign90() {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(draft)) return
     if (await save({ startDate: draft })) setStart(draft)
   }
-  async function saveBudget(m: 'plan' | 'proposed') {
-    if (await save({ budget: m })) setMode(m)
-  }
-  const B = BUDGETS[mode], TOTAL_BUDGET = B.total
+  // الخطة المعتمدة: تيك توك أولا بميزانية 15,000 (خطة الـ PDF للمقارنة فقط)
+  const B = BUDGETS.proposed, TOTAL_BUDGET = B.total
 
   // ---------- الحسابات ----------
   const t = today(), day = Math.min(90, Math.max(0, dayNo(t)))
   const PH = PHASES.map(p => ({ ...p, from: addDays(START, p.d[0]), to: addDays(START, p.d[1]) }))
   const phase = PH.find(p => t >= p.from && t <= p.to)
   const MS = MONTHS.map(m => ({ ...m, from: addDays(START, m.d[0]), to: addDays(START, m.d[1]) }))
-  const inM = (m: typeof MS[number]) => orders.filter(o => o.order_date >= m.from && o.order_date <= m.to)
   const monthly = MS.map(m => {
-    const os = inM(m), sales = os.reduce((s, o) => s + Number(o.total), 0), boxes = os.reduce((s, o) => s + (boxesBy[o.id] || 0), 0)
+    const os = orders.filter(o => o.order_date >= m.from && o.order_date <= m.to)
+    const sales = os.reduce((s, o) => s + Number(o.total), 0), boxes = os.reduce((s, o) => s + (boxesBy[o.id] || 0), 0)
     const len = dayNo(m.to) - dayNo(m.from) + 1, gone = Math.min(len, Math.max(0, dayNo(t) - dayNo(m.from) + 1))
-    return { ...m, aSales: sales, aBoxes: boxes, gone, len, expected: m.sales * gone / len }
+    return { ...m, aSales: sales, aBoxes: boxes, gone, len, expected: m.base * gone / len }
   })
   const totSales = monthly.reduce((s, m) => s + m.aSales, 0), totBoxes = monthly.reduce((s, m) => s + m.aBoxes, 0)
   const dueSoFar = monthly.reduce((s, m) => s + m.expected, 0)
-  const cur = monthly.find(m => t >= m.from && t <= m.to)
 
   const seg: Record<string, number> = { 'المستهلكون': 0, 'المتاجر': 0, 'الشركات': 0 }
   orders.forEach(o => { seg[segOf(o)] += Number(o.total) })
@@ -216,19 +228,28 @@ export default function Campaign90() {
   const tot = Object.values(spend).reduce((s, x) => ({ spend: s.spend + x.spend, orders: s.orders + x.orders }), { spend: 0, orders: 0 })
   const cpa = tot.orders ? tot.spend / tot.orders : null
   const bucket = B.buckets.map(b => ({ ...b, actual: b.pl.reduce((s, k) => s + (spend[k]?.spend || 0), 0), orders: b.pl.reduce((s, k) => s + (spend[k]?.orders || 0), 0) }))
+  const adsOf = (m: 'plan' | 'proposed') => BUDGETS[m].buckets.filter(b => !['creators', 'production'].includes(b.k)).reduce((s, b) => s + b.amount, 0)
 
-  const wkFrom = new Date(Date.parse(t) - 6 * 864e5).toISOString().slice(0, 10)
+  const wkFrom = addDays(t, -6)
   const weekVisits = visits.filter(v => v.at >= wkFrom && v.at <= t).length
   const closeRate = visits.length ? visits.filter(v => v.ordered).length / visits.length : null
+
+  // المحتوى: الفيديوهات الأساسية (صيغة فيديو) وفيديوهات الجوال (باقي الصيغ)
+  const isPub = (p: Post) => p.status === 'published' || p.status === 'analyzed'
+  const heroes = posts.filter(p => p.format === 'video')
+  const heroPub = heroes.filter(isPub).length
+  const weekPosts = posts.filter(p => isPub(p) && p.publish_date >= wkFrom && p.publish_date <= t).length
+  const views = posts.reduce((s, p) => s + Number(p.res_views || 0), 0), cOrders = posts.reduce((s, p) => s + Number(p.res_orders || 0), 0)
+  const weeks = Array.from({ length: 13 }, (_, i) => {
+    const a = addDays(START, i * 7), z = addDays(START, i * 7 + 6)
+    return { n: `أ${i + 1}`, a, z, pub: posts.filter(p => isPub(p) && p.publish_date >= a && p.publish_date <= z).length, plan: posts.filter(p => p.publish_date >= a && p.publish_date <= z).length }
+  })
 
   const allTasks = PH.flatMap(p => p.tasks.map(x => p.k + ':' + x[0]))
   const doneTasks = allTasks.filter(k => done[k]).length
 
-  // هامش البوكس: كما في الخطة مقابل تكلفة النظام الفعلية (قبل الضريبة)
   const cost = (sku: string) => prods.find(p => p.sku === sku)?.unit_cost
   const cL = cost('RZ-L'), cS = cost('RZ-S')
-  // تقدير الحملة: كم طلب تجيبه الإعلانات عند سقف 25 وعند 15
-  const adsOf = (m: 'plan' | 'proposed') => BUDGETS[m].buckets.filter(b => !['creators', 'production'].includes(b.k)).reduce((s, b) => s + b.amount, 0)
   const marginRows: [string, number, number, number | undefined][] = [
     ['الكبير للمستهلك', 125, 38, cL], ['الصغير للمستهلك', 49, 11, cS], ['الكبير للمتاجر والشركات', 96, 9, cL], ['الصغير للمتاجر', 38, 0, cS],
   ]
@@ -237,15 +258,15 @@ export default function Campaign90() {
     <div className="c90">
       <header className="page-head c90-banner">
         <div>
-          <h1>حملة 90 يوم</h1>
-          <p>من {fmtD(START)} {START.slice(0, 4)} إلى {fmtD(END)} {END.slice(0, 4)} · الإطلاق {fmtD(addDays(START, 14))} · هدف 145,000 ر.س و1,480 بوكس · ميزانية {num(TOTAL_BUDGET)} ر.س{mode === 'proposed' ? ' (المقترحة)' : ''}</p>
+          <h1>حملة 90 يوم: تيك توك أولا</h1>
+          <p>من {fmtD(START)} {START.slice(0, 4)} إلى {fmtD(END)} {END.slice(0, 4)} · الإطلاق {fmtD(addDays(START, 14))} · الهدف {num(BASE_TOTAL)} ر.س والطموح {num(STRETCH_TOTAL)} · ميزانية {num(TOTAL_BUDGET)} ر.س · «هدية تُفتح قبل أن تُؤكل»</p>
         </div>
-        <div className="filters"><span className={'pill ' + (phase ? 'st-active' : 'st-planned')}>{phase ? `اليوم ${num(day)} من 90 · مرحلة ${phase.n}` : dayNo(t) > 90 ? 'انتهت الخطة' : `تبدأ بعد ${num(1 - dayNo(t))} يوم`}</span></div>
+        <div className="filters"><span className={'pill ' + (phase ? 'st-active' : 'st-planned')}>{phase ? `اليوم ${num(day)} من 90 · ${phase.n}` : dayNo(t) > 90 ? 'انتهت الخطة' : `تبدأ بعد ${num(1 - dayNo(t))} يوم`}</span></div>
       </header>
       {canEdit && <section className="card c90-start">
         <label className="field"><span>تاريخ بداية الخطة (اليوم 1)</span><input type="date" value={draft} onChange={e => setDraft(e.target.value)} /></label>
         <button className="btn btn-sm" disabled={draft === START} onClick={saveStart}>حفظ التاريخ</button>
-        <span className="muted">الإطلاق بعد 14 يوم من البداية. المراحل والأهداف الشهرية كلها تتحرك مع التاريخ.</span>
+        <span className="muted">الإطلاق بعد 14 يوم من البداية. المراحل والأهداف تتحرك مع التاريخ.</span>
       </section>}
       <nav className="tabs" aria-label="أقسام الحملة">
         {TABS.map(([k, l]) => <button key={k} className={'tab' + (tab === k ? ' active' : '')} onClick={() => setTab(k)}>{l}</button>)}
@@ -268,56 +289,88 @@ export default function Campaign90() {
           <div className="kpi primary">
             <div className="label">المبيعات من بداية الخطة</div>
             <div className="value">{sar2(totSales)}</div>
-            <div className="bar"><div style={{ width: `${Math.min(100, totSales / 145000 * 100)}%` }} /></div>
+            <div className="bar"><div style={{ width: `${Math.min(100, totSales / BASE_TOTAL * 100)}%` }} /></div>
             <div className="sub">المفروض لين اليوم {sar2(dueSoFar)} · الفرق {sar2(totSales - dueSoFar)}</div>
           </div>
-          <Metric label="البوكسات المباعة" value={totBoxes} sub={`من هدف ${num(1480)}`} />
-          <Metric label="نسبة البيع المباشر للمستهلك" value={totSales ? direct : null} fmt={v => pct2(v)} sub="الحد الأدنى 60%" />
-          <Metric label="صرف التسويق" value={tot.spend} fmt={sar2} sub={`من ${num(TOTAL_BUDGET)} ر.س`} />
-          <Metric label="تكلفة الطلب" value={cpa} fmt={sar2} sub={`السقف ${CPA_CAP} ر.س`} />
+          <Metric label="البوكسات المباعة" value={totBoxes} sub={`الهدف ${num(BASE_BOXES)} والطموح ${num(STRETCH_BOXES)}`} />
+          <Metric label="البيع المباشر للمستهلك" value={totSales ? direct : null} fmt={v => pct2(v)} sub="لازم 60% أو أكثر" />
+          <Metric label="تكلفة الطلب" value={cpa} fmt={sar2} sub={`أوقف فوق ${CPA_CAP} · زد تحت ${CPA_GOOD}`} />
+          <Metric label="منشورات تيك توك آخر 7 أيام" value={weekPosts} sub="الهدف 3 أسبوعيا" />
           <Metric label="زيارات آخر 7 أيام" value={weekVisits} sub="الهدف 23 أسبوعيا" />
         </section>
 
-        {cur && totSales < dueSoFar * 0.5 && <div className="msg warn">المبيعات أقل من نص المطلوب لين اليوم. {cur.n}: المطلوب {sar2(cur.sales)}، المسجل {sar2(cur.aSales)} بعد {num(cur.gone)} يوم من {num(cur.len)}. {tot.spend === 0 ? 'وما فيه أي صرف إعلاني مسجل في النظام.' : ''} {visits.length === 0 ? 'وما فيه زيارات منجزة مسجلة.' : ''}</div>}
-
         <div className="grid2">
-          <ChartCard title="المبيعات الشهرية: الهدف مقابل الفعلي" sub="شامل الضريبة"
-            table={{ head: ['الشهر', 'الهدف', 'الفعلي', 'الإنجاز'], rows: monthly.map(m => [`${m.n} (${fmtD(m.from)} إلى ${fmtD(m.to)})`, sar2(m.sales), sar2(m.aSales), pct2(m.aSales / m.sales)]) }}>
+          <ChartCard title="المبيعات الشهرية: الهدف والطموح والفعلي" sub="شامل الضريبة"
+            table={{ head: ['الشهر', 'الهدف', 'الطموح', 'الفعلي', 'من الهدف'], rows: monthly.map(m => [`${m.n} (${fmtD(m.from)} إلى ${fmtD(m.to)})`, sar2(m.base), sar2(m.sales), sar2(m.aSales), pct2(m.aSales / m.base)]) }}>
             <BarChart cats={monthly.map(m => m.n)} series={[
-              { key: 't', name: 'الهدف', color: C.grey, values: monthly.map(m => m.sales) },
+              { key: 'b', name: 'الهدف', color: C.grey, values: monthly.map(m => m.base) },
+              { key: 's', name: 'الطموح', color: C.navy, values: monthly.map(m => m.sales) },
               { key: 'a', name: 'الفعلي', color: C.blue, values: monthly.map(m => m.aSales) },
             ]} />
           </ChartCard>
-          <ChartCard title="البوكسات الشهرية: الهدف مقابل الفعلي" sub="طاقة الإنتاج 1,000 بوكس شهريا"
-            table={{ head: ['الشهر', 'الهدف', 'الفعلي'], rows: monthly.map(m => [m.n, m.boxes, m.aBoxes]) }}>
-            <BarChart cats={monthly.map(m => m.n)} series={[
-              { key: 't', name: 'الهدف', color: C.grey, values: monthly.map(m => m.boxes) },
-              { key: 'a', name: 'الفعلي', color: C.navy, values: monthly.map(m => m.aBoxes) },
-            ]} />
+          <ChartCard title="مزيج المبيعات حسب العميل" sub="الهدف: المستهلكون 70 ألف، المتاجر 25 ألف، الشركات 15 ألف"
+            table={{ head: ['الشريحة', 'الفعلي', 'النسبة', 'الهدف'], rows: MIX.map(x => [x.n, sar2(seg[x.n]), totSales ? pct2(seg[x.n] / totSales) : '-', sar2(x.base)]) }}>
+            <RankBars rows={MIX.map((x, i) => ({ label: x.n, value: seg[x.n], color: [C.blue, C.navy, C.orange][i], note: `${totSales ? pct2(seg[x.n] / totSales) : '0%'} · الهدف ${sar2(x.base)}` }))} fmt={v => sar2(v)} />
           </ChartCard>
         </div>
 
+        <section className="card">
+          <h2>من وين يجي الهدف</h2>
+          <div className="scroll"><table className="mini-table">
+            <thead><tr><th>المصدر</th><th>الهدف (تكلفة طلب 25)</th><th>الطموح (تكلفة طلب 15)</th><th>الحسبة</th></tr></thead>
+            <tbody>
+              <tr><td>إعلانات للمستهلك</td><td>{sar2(56000)}</td><td>{sar2(93000)}</td><td>10,000 إعلانات ÷ تكلفة الطلب × {num(AOV)} ريال للطلب</td></tr>
+              <tr><td>صناع المحتوى والبحث والتطبيقات</td><td>{sar2(14000)}</td><td>{sar2(12000)}</td><td>طلبات بدون إعلان مباشر</td></tr>
+              <tr><td>المتاجر والشركات بالزيارات</td><td>{sar2(40000)}</td><td>{sar2(40000)}</td><td>125 زيارة أولى ونسبة إغلاق 32%</td></tr>
+              <tr><td><strong>الإجمالي</strong></td><td><strong>{sar2(BASE_TOTAL)}</strong></td><td><strong>{sar2(STRETCH_TOTAL)}</strong></td><td>البيع المباشر 64% في الهدف و72% في الطموح</td></tr>
+            </tbody>
+          </table></div>
+          <small className="muted">متوسط الطلب {num(AOV)} ريال افتراض، يعني بوكس كبير ونص تقريبا. قيسه في أول أسبوعين وعدّل الأهداف عليه.</small>
+        </section>
+      </>)}
+
+      {tab === 'content' && (<>
+        <section className="kpis">
+          <Metric label="الفيديوهات الأساسية المنشورة" value={heroPub} sub={`من ${num(heroes.length || 10)}`} />
+          <Metric label="منشورات آخر 7 أيام" value={weekPosts} sub="الهدف 3: فيديو أساسي وفيديوهين بالجوال" />
+          <Metric label="المشاهدات المسجلة" value={views} sub="من نتائج كل منشور" />
+          <Metric label="طلبات من المحتوى" value={cOrders} sub="من نتائج كل منشور" />
+        </section>
         <div className="grid2">
-          <ChartCard title="مزيج المبيعات حسب العميل" sub="هدف الشهر 3: المستهلكون 64%، المتاجر 21%، الشركات 14%"
-            table={{ head: ['الشريحة', 'الفعلي', 'النسبة', 'هدف الشهر 3'], rows: MIX.map(x => [x.n, sar2(seg[x.n]), totSales ? pct2(seg[x.n] / totSales) : '-', sar2(x.sales)]) }}>
-            <RankBars rows={MIX.map((x, i) => ({ label: x.n, value: seg[x.n], color: [C.blue, C.navy, C.orange][i], note: `${totSales ? pct2(seg[x.n] / totSales) : '0%'} · هدف الشهر 3 ${sar2(x.sales)}` }))} fmt={v => sar2(v)} />
+          <ChartCard title="المنشورات كل أسبوع" sub="الهدف 3 منشورات في الأسبوع من الأسبوع 2"
+            table={{ head: ['الأسبوع', 'من', 'المخطط في الجدول', 'المنشور'], rows: weeks.map(w => [w.n, fmtD(w.a), w.plan, w.pub]) }}>
+            <BarChart cats={weeks.map(w => w.n)} series={[
+              { key: 'p', name: 'في الجدول', color: C.grey, values: weeks.map(w => w.plan) },
+              { key: 'u', name: 'منشور', color: C.blue, values: weeks.map(w => w.pub) },
+            ]} />
           </ChartCard>
           <section className="card">
-            <h2>لوحة المتابعة الأسبوعية</h2>
-            <div className="scroll"><table className="mini-table">
-              <thead><tr><th>المؤشر</th><th>الهدف</th><th>الفعلي</th><th>المصدر</th></tr></thead>
-              <tbody>
-                <tr><td>تكلفة الطلب</td><td>25 ر.س أو أقل</td><td>{cpa == null ? 'لا صرف مسجل' : sar2(cpa)}</td><td>الحملات في قسم التسويق</td></tr>
-                <tr><td>الزيارات</td><td>23 أسبوعيا</td><td>{num(weekVisits)}</td><td>سجل الزيارات</td></tr>
-                <tr><td>نسبة الإغلاق</td><td>32% أو أكثر</td><td>{closeRate == null ? 'لا زيارات مسجلة' : pct2(closeRate)}</td><td>نتيجة الزيارة</td></tr>
-                <tr><td>نسبة البيع المباشر</td><td>60% أو أكثر</td><td>{totSales ? pct2(direct) : '-'}</td><td>الطلبات</td></tr>
-                <tr><td>معدل التحويل</td><td>يحدد بعد أسبوعين</td><td>من صفحة المتاجر</td><td>حلازون وجسور الحلا</td></tr>
-                <tr><td>المخزون</td><td>يغطي أسبوعين</td><td>من صفحة المنتجات</td><td>المستودع</td></tr>
-              </tbody>
-            </table></div>
-            <small className="muted">الشركات تنحسب من حقل نشاط العميل (شركة، فندق، عيادة، عقار، حفلات). كل عملائك الحاليين مسجلين متاجر.</small>
+            <h2>نظام المحتوى</h2>
+            <ol className="rules">
+              <li>10 فيديوهات أساسية بتصوير احترافي، وهي اللي تعلن عليها.</li>
+              <li>لكل فيديو 3 بدايات مختلفة في أول ثانيتين. يطلع لك 30 نسخة إعلان.</li>
+              <li>فيديوهين بالجوال كل أسبوع يصورها الفريق: تجهيز الطلبات، التغليف، ردة فعل العملاء.</li>
+              <li>كل فيديو ينعاد نشره في سناب وريلز إنستقرام.</li>
+              <li>أي فيديو جوال يطلع تفاعله أعلى من الأساسي، حوّله لإعلان.</li>
+              <li>النشر الساعة 9 بالليل.</li>
+            </ol>
+            <small className="muted">سجّل فيديوهات الجوال في صفحة المحتوى بصيغة «ريل» أو «UGC» حتى تنحسب هنا.</small>
           </section>
         </div>
+        <section className="card">
+          <h2>جدول فيديوهات تيك توك</h2>
+          {posts.length === 0 ? <div className="empty">ما فيه فيديوهات في فترة الخطة</div> : (
+            <div className="scroll"><table className="mini-table">
+              <thead><tr><th>التاريخ</th><th>اليوم</th><th>الفيديو</th><th>النوع</th><th>الحالة</th><th>المشاهدات</th><th>الطلبات</th></tr></thead>
+              <tbody>{posts.map(p => (
+                <tr key={p.id}><td>{fmtD(p.publish_date)}</td><td>{num(dayNo(p.publish_date))}</td><td>{p.title}</td><td>{p.format === 'video' ? 'أساسي' : 'جوال'}</td>
+                  <td><span className={'pill ' + (isPub(p) ? 'st-active' : 'st-planned')}>{ST_AR[p.status] || p.status}</span></td>
+                  <td>{p.res_views == null ? '-' : num(p.res_views)}</td><td>{p.res_orders == null ? '-' : num(p.res_orders)}</td></tr>
+              ))}</tbody>
+            </table></div>
+          )}
+          <small className="muted">السكربت والكابشن لكل فيديو في صفحة المحتوى.</small>
+        </section>
       </>)}
 
       {tab === 'phases' && (<>
@@ -344,6 +397,7 @@ export default function Campaign90() {
           <table className="mini-table"><tbody>
             <tr><td>بداية التجهيز</td><td>{fmtD(START)}</td><td>اليوم 1</td></tr>
             <tr><td>الإطلاق</td><td>{fmtD(addDays(START, 14))}</td><td>اليوم 15</td></tr>
+            <tr><td>أول قرار على الإعلانات</td><td>{fmtD(addDays(START, 17))}</td><td>اليوم 18</td></tr>
             <tr><td>قرار المندوب الإضافي</td><td>{fmtD(addDays(START, 29))}</td><td>اليوم 30</td></tr>
             {SEASON.map(([n, d]) => <tr key={n}><td>{n}</td><td>{fmtD(d)}</td><td>{dayNo(d) >= 1 && dayNo(d) <= 90 ? `اليوم ${num(dayNo(d))}` : 'خارج فترة الخطة'}</td></tr>)}
             <tr><td>نهاية الخطة</td><td>{fmtD(END)}</td><td>اليوم 90</td></tr>
@@ -354,42 +408,13 @@ export default function Campaign90() {
 
       {tab === 'budget' && (<>
         <section className="kpis">
-          <div className="kpi primary"><div className="label">المصروف من {num(TOTAL_BUDGET)}</div><div className="value">{sar2(tot.spend)}</div><div className="bar"><div style={{ width: `${Math.min(100, tot.spend / TOTAL_BUDGET * 100)}%` }} /></div><div className="sub">المتبقي {sar2(TOTAL_BUDGET - tot.spend)} · {mode === 'proposed' ? 'الميزانية المقترحة معتمدة' : 'ميزانية الخطة الأصلية'}</div></div>
-          <Metric label="سقف تكلفة الطلب" value={CPA_CAP} fmt={sar2} sub="ربح الكبير 38، يبقى 13 بعد الإعلان" />
-          <Metric label="طلبات الإعلانات عند السقف" value={Math.floor(adsOf(mode) / CPA_CAP)} sub={`${num(adsOf(mode))} إعلانات ÷ 25`} />
-          <Metric label="نسبتها من هدف المبيعات" value={TOTAL_BUDGET / 145000} fmt={v => pct2(v)} sub="من 145,000" />
+          <div className="kpi primary"><div className="label">المصروف من {num(TOTAL_BUDGET)}</div><div className="value">{sar2(tot.spend)}</div><div className="bar"><div style={{ width: `${Math.min(100, tot.spend / TOTAL_BUDGET * 100)}%` }} /></div><div className="sub">المتبقي {sar2(TOTAL_BUDGET - tot.spend)} · {B.label}</div></div>
+          <Metric label="طلبات الإعلانات عند 25 ريال" value={Math.floor(adsOf(mode) / CPA_CAP)} sub={`${num(adsOf(mode))} إعلانات ÷ 25`} />
+          <Metric label="طلبات الإعلانات عند 15 ريال" value={Math.floor(adsOf(mode) / CPA_GOOD)} sub={`${num(adsOf(mode))} إعلانات ÷ 15`} />
+          <Metric label="الميزانية من الهدف" value={TOTAL_BUDGET / BASE_TOTAL} fmt={v => pct2(v)} sub={`من ${num(BASE_TOTAL)}`} />
         </section>
-
-        <section className="card">
-          <div className="card-head"><h2>مقارنة الميزانيتين</h2><span className={'pill ' + (mode === 'proposed' ? 'st-active' : 'st-planned')}>المعتمدة الحين: {mode === 'proposed' ? 'المقترحة 15,000' : 'الأصلية 10,000'}</span></div>
-          <div className="scroll"><table className="mini-table">
-            <thead><tr><th>البند</th><th>الأصلية</th><th>المقترحة</th></tr></thead>
-            <tbody>
-              {['snaptok', 'insta', 'retarget', 'boost', 'creators', 'production'].map(k => {
-                const a1 = BUDGETS.plan.buckets.find(b => b.k === k), a2 = BUDGETS.proposed.buckets.find(b => b.k === k)
-                return <tr key={k}><td>{(a2 || a1)!.n}</td><td>{a1 ? sar2(a1.amount) : '-'}</td><td>{a2 ? sar2(a2.amount) : '-'}</td></tr>
-              })}
-              <tr><td><strong>الإجمالي</strong></td><td><strong>{sar2(10000)}</strong></td><td><strong>{sar2(15000)}</strong></td></tr>
-              <tr><td>منها إعلانات مدفوعة</td><td>{sar2(adsOf('plan'))}</td><td>{sar2(adsOf('proposed'))}</td></tr>
-              <tr><td>طلبات الإعلانات عند 25 ريال</td><td>{num(adsOf('plan') / 25)}</td><td>{num(adsOf('proposed') / 25)}</td></tr>
-              <tr><td>طلبات الإعلانات عند 15 ريال</td><td>{num(adsOf('plan') / 15)}</td><td>{num(adsOf('proposed') / 15)}</td></tr>
-              <tr><td>نسبة من هدف المبيعات</td><td>{pct2(10000 / 145000)}</td><td>{pct2(15000 / 145000)}</td></tr>
-            </tbody>
-          </table></div>
-          <ol className="rules">
-            <li>الأصلية فيها 7,000 للإعلانات، ومعظمها يتصرف في أول 45 يوم قبل الموسم، وما فيها ريال لإنتاج الـ 30 مقطع.</li>
-            <li>المقترحة تزيد الإعلانات إلى 9,500، وتضيف 2,000 لإنتاج المحتوى، وتحط أكبر صرف في موسم رمضان.</li>
-            <li>شرط الصرف في مرحلة الانتشار: تكلفة الطلب في الإطلاق 25 ريال أو أقل. لو أعلى، أوقف وارجع للأصلية.</li>
-          </ol>
-          {canEdit && <div className="toolbar">
-            {mode === 'plan'
-              ? <button className="btn btn-sm" onClick={() => saveBudget('proposed')}>اعتماد الميزانية المقترحة 15,000</button>
-              : <button className="btn-secondary btn-sm" onClick={() => saveBudget('plan')}>الرجوع للميزانية الأصلية 10,000</button>}
-          </div>}
-        </section>
-
         <div className="grid2">
-          <ChartCard title="الميزانية المعتمدة حسب البند: المخطط مقابل المصروف"
+          <ChartCard title="الميزانية حسب البند: المخطط مقابل المصروف"
             table={{ head: ['البند', 'المخطط', 'المصروف', 'الطلبات', 'تكلفة الطلب'], rows: bucket.map(b => [b.n, sar2(b.amount), sar2(b.actual), b.orders, b.orders ? sar2(b.actual / b.orders) : '-']) }}>
             <BarChart cats={bucket.map(b => b.n)} series={[
               { key: 'p', name: 'المخطط', color: C.grey, values: bucket.map(b => b.amount) },
@@ -400,37 +425,51 @@ export default function Campaign90() {
             <BarChart cats={B.timing.map(([n]) => n.split(':')[0])} series={[{ key: 'v', name: 'المبلغ', color: C.navy, values: B.timing.map(([, v]) => v) }]} />
           </ChartCard>
         </div>
-
-        <section className="card">
-          <h2>قاعدة القرار الأسبوعية</h2>
-          <div className="scroll"><table className="mini-table">
-            <thead><tr><th>البند</th><th>تكلفة الطلب</th><th>القرار</th></tr></thead>
-            <tbody>{bucket.filter(b => b.pl.length).map(b => {
-              const c = b.orders ? b.actual / b.orders : null
-              return <tr key={b.k}><td>{b.n}</td><td>{c == null ? '-' : sar2(c)}</td><td>{c == null ? 'ما فيه بيانات' : c < 15 ? 'زد الإنفاق' : c <= 25 ? 'استمر وجرّب محتوى جديد' : 'أوقف وانقل المبلغ'}</td></tr>
-            })}</tbody>
-          </table></div>
-          <ol className="rules">
-            <li>أقل من 15 ريال للطلب: زد الإنفاق على القناة أو المقطع.</li>
-            <li>من 15 إلى 25 ريال: استمر وجرّب محتوى جديد.</li>
-            <li>أكثر من 25 ريال: أوقف الإعلان وانقل المبلغ.</li>
-            <li>هدايا صناع المحتوى: 20 بوكس بالتكلفة من بند صناع المحتوى.</li>
-          </ol>
-          <small className="muted">الصرف يتسجل من قسم التسويق (الحملات) ومن صفحة المؤثرين. إنتاج المحتوى ما له مصدر تلقائي.</small>
-        </section>
+        <div className="grid2">
+          <section className="card">
+            <h2>قاعدة القرار</h2>
+            <div className="scroll"><table className="mini-table">
+              <thead><tr><th>البند</th><th>تكلفة الطلب</th><th>القرار</th></tr></thead>
+              <tbody>{bucket.filter(b => b.pl.length).map(b => {
+                const c = b.orders ? b.actual / b.orders : null
+                return <tr key={b.k}><td>{b.n}</td><td>{c == null ? '-' : sar2(c)}</td><td>{c == null ? 'ما فيه بيانات' : c < CPA_GOOD ? 'زد الإنفاق 20%' : c <= CPA_CAP ? 'استمر وجرّب بداية جديدة' : 'أوقف وانقل المبلغ'}</td></tr>
+              })}</tbody>
+            </table></div>
+            <ol className="rules">
+              <li>كل نسخة إعلان تاخذ 3 أيام قبل الحكم عليها.</li>
+              <li>إذا طلعت التكلفة عالية، غيّر أول ثانيتين من الفيديو قبل ما تغير المنصة.</li>
+              <li>صرف موسم رمضان مشروط: تكلفة الطلب في الإطلاق 25 ريال أو أقل.</li>
+              <li>إعادة الاستهداف ما تبدأ قبل ما يتجمع جمهور شاهد الفيديوهات، يعني بعد أسبوع من الإطلاق.</li>
+            </ol>
+          </section>
+          <section className="card">
+            <h2>مقارنة بخطة الـ PDF</h2>
+            <div className="scroll"><table className="mini-table">
+              <thead><tr><th>البند</th><th>خطة الـ PDF</th><th>تيك توك أولا</th></tr></thead>
+              <tbody>
+                <tr><td>الإجمالي</td><td>{sar2(BUDGETS.plan.total)}</td><td>{sar2(BUDGETS.proposed.total)}</td></tr>
+                <tr><td>إعلانات مدفوعة</td><td>{sar2(adsOf('plan'))}</td><td>{sar2(adsOf('proposed'))}</td></tr>
+                <tr><td>منها تيك توك</td><td>مشتركة مع سناب 4,000</td><td>{sar2(6500)}</td></tr>
+                <tr><td>صناع المحتوى</td><td>{sar2(3000)}</td><td>{sar2(3000)}</td></tr>
+                <tr><td>تصوير المحتوى</td><td>-</td><td>{sar2(2000)}</td></tr>
+                <tr><td>أكبر صرف</td><td>أول 45 يوم</td><td>موسم رمضان</td></tr>
+              </tbody>
+            </table></div>
+          </section>
+        </div>
       </>)}
 
       {tab === 'field' && (<>
         <section className="kpis">
-          <Metric label="الزيارات المنجزة" value={visits.length} sub="الهدف 300 زيارة أولى ومتابعة" />
+          <Metric label="الزيارات المنجزة" value={visits.length} sub="الهدف 125 زيارة أولى ومتابعاتها" />
           <Metric label="زيارات آخر 7 أيام" value={weekVisits} sub="الهدف 23 (4.6 يوميا)" />
           <Metric label="نسبة الإغلاق" value={closeRate} fmt={v => pct2(v)} sub="الهدف 32%" />
           <Metric label="قرار مندوب إضافي" value={null} sub={`اليوم 30 (${fmtD(addDays(START, 29))})`} />
         </section>
         <div className="grid2">
-          <ChartCard title="الزيارات الأولى المخططة" sub="المجموع 85 متجرا و40 شركة"
-            table={{ head: ['المرحلة', 'متاجر', 'شركات'], rows: [['المرحلة 2', 25, 15], ['المرحلة 3', 60, 25]] }}>
-            <BarChart cats={['المرحلة 2', 'المرحلة 3']} series={[
+          <ChartCard title="الزيارات الأولى المخططة" sub="85 متجرا و40 شركة"
+            table={{ head: ['المرحلة', 'متاجر', 'شركات'], rows: [['الإطلاق والاختبار', 25, 15], ['موسم رمضان', 60, 25]] }}>
+            <BarChart cats={['الإطلاق والاختبار', 'موسم رمضان']} series={[
               { key: 's', name: 'متاجر', color: C.navy, values: [25, 60] },
               { key: 'c', name: 'شركات', color: C.blue, values: [15, 25] },
             ]} />
@@ -441,48 +480,25 @@ export default function Campaign90() {
               <tr><td>محلات الهدايا والورد</td><td>متاجر</td></tr>
               <tr><td>القهوة المختصة</td><td>متاجر</td></tr>
               <tr><td>العطور</td><td>متاجر</td></tr>
-              <tr><td>الفنادق</td><td>ضيافة الغرف والنزلاء</td></tr>
+              <tr><td>الفنادق</td><td>ضيافة الغرف والنزلاء ورمضان</td></tr>
               <tr><td>العيادات</td><td>هدايا المراجعين وكبار العملاء</td></tr>
               <tr><td>المكاتب العقارية</td><td>هدية تسليم المفتاح</td></tr>
-              <tr><td>منظمو الحفلات</td><td>توزيعات المناسبات</td></tr>
+              <tr><td>الشركات</td><td>عيديات الموظفين والعملاء</td></tr>
             </tbody></table>
             <ol className="rules">
-              <li>اترك عينة صغيرة وعرض أسعار مطبوع في كل زيارة.</li>
-              <li>اطلب اجتماعا ثانيا خلال 7 أيام. البوكس المخصص بالاسم أقوى عرض للشركات.</li>
-              <li>هامش المتجر على الكبير 29 ريال (23%). عوّضه بدفع فوري أو عينات مجانية.</li>
+              <li>وريهم فيديو فتح البوكس من جوالك في الزيارة. أقوى من الكتالوج.</li>
+              <li>اترك عينة صغيرة وعرض أسعار مطبوع.</li>
+              <li>اطلب اجتماعا ثانيا خلال 7 أيام. للشركات اعرض البوكس باسم شركتهم.</li>
             </ol>
           </section>
         </div>
       </>)}
 
       {tab === 'review' && (<>
-        {cL != null && cS != null && <div className="msg warn">التكلفة في الخطة 87 للكبير و38 للصغير. التكلفة المسجلة في النظام {sar2(cL)} و{sar2(cS)} قبل الضريبة، يعني {sar2(cL * VAT)} و{sar2(cS * VAT)} شامل الضريبة. لازم تحسم مع المحاسب أي رقم صحيح، لأن الهوامش كلها تتغير.</div>}
+        {cL != null && cS != null && <div className="msg warn">التكلفة في ملف الـ PDF 87 للكبير و38 للصغير. التكلفة المسجلة في النظام {sar2(cL)} و{sar2(cS)} قبل الضريبة، يعني {sar2(cL * VAT)} و{sar2(cS * VAT)} شامل الضريبة. احسمها مع المحاسب لأن الهوامش كلها تتغير.</div>}
         <div className="grid2">
           <section className="card">
-            <h2>ربح البوكس: الخطة مقابل تكلفة النظام</h2>
-            <div className="scroll"><table className="mini-table">
-              <thead><tr><th>البند</th><th>السعر شامل الضريبة</th><th>ربح الخطة</th><th>ربح بتكلفة النظام</th><th>الهامش</th></tr></thead>
-              <tbody>{marginRows.map(([n, price, planP, c]) => {
-                const real = c == null ? null : price / VAT - c
-                return <tr key={n}><td>{n}</td><td>{sar2(price)}</td><td>{sar2(planP)}</td><td className={real != null && real < 0 ? 'neg-text' : ''}>{real == null ? '-' : sar2(real)}</td><td>{real == null ? '-' : pct2(real / price)}</td></tr>
-              })}</tbody>
-            </table></div>
-            <small className="muted">ربح النظام = السعر ÷ 1.15 ناقص التكلفة. الهامش = الربح ÷ السعر شامل الضريبة.</small>
-          </section>
-          <section className="card">
-            <h2>نقاط تعارض في الخطة</h2>
-            <ol className="rules">
-              <li>عرض الإطلاق: الخصم والهدية مع بعض يتركون ربح 19.75 ريال فقط (6%) على 3 بوكسات. الخصم وحده يعطي 57.75 ريال (18%).</li>
-              <li>هدف الشركات 10,000 من 100 بوكس = 100 ريال للبوكس، وسعر الشركات 96. لازم تسعير البوكس المخصص فوق 100 أو بيع 105 بوكس.</li>
-              <li>المتاجر المزارة 85 وليس 100 (25 + 60).</li>
-              <li>عمولة 30% على تطبيقات التوصيل تخلي ربح الكبير نص ريال والصغير خسارة.</li>
-              <li>خطة الإطلاق القديمة في صفحة «خطة الإطلاق والسوشيال» تبدأ 20 ديسمبر بميزانية 15,500 وبدون خصومات. هذي الخطة تبدأ {fmtD(START)} بميزانية {num(TOTAL_BUDGET)} وفيها خصومات. اعتمد وحدة.</li>
-            </ol>
-          </section>
-        </div>
-        <div className="grid2">
-          <section className="card">
-            <h2>قرارات قبل التنفيذ</h2>
+            <h2>قرارات قبل الإطلاق</h2>
             {DECISIONS.map(([k, lvl, txt]) => (
               <label key={k} className="check-row">
                 <input type="checkbox" checked={!!done['d:' + k]} disabled={!canEdit} onChange={e => toggle('d:' + k, e.target.checked)} />
@@ -499,6 +515,30 @@ export default function Campaign90() {
                 <span className={done['m:' + i] ? 'done' : ''}>{x}</span>
               </label>
             ))}
+          </section>
+        </div>
+        <div className="grid2">
+          <section className="card">
+            <h2>ربح البوكس: الـ PDF مقابل تكلفة النظام</h2>
+            <div className="scroll"><table className="mini-table">
+              <thead><tr><th>البند</th><th>السعر شامل الضريبة</th><th>ربح الـ PDF</th><th>ربح بتكلفة النظام</th><th>الهامش</th></tr></thead>
+              <tbody>{marginRows.map(([n, price, planP, c]) => {
+                const real = c == null ? null : price / VAT - c
+                return <tr key={n}><td>{n}</td><td>{sar2(price)}</td><td>{sar2(planP)}</td><td className={real != null && real < 0 ? 'neg-text' : ''}>{real == null ? '-' : sar2(real)}</td><td>{real == null ? '-' : pct2(real / price)}</td></tr>
+              })}</tbody>
+            </table></div>
+            <small className="muted">ربح النظام = السعر ÷ 1.15 ناقص التكلفة. الهامش = الربح ÷ السعر شامل الضريبة.</small>
+          </section>
+          <section className="card">
+            <h2>وش تغير عن خطة الـ PDF</h2>
+            <ol className="rules">
+              <li>المحتوى: 10 فيديوهات تيك توك أساسية بـ 30 نسخة إعلان، بدل 30 مقطع و5 فيديوهات أسبوعيا.</li>
+              <li>الميزانية: 15,000 بدل 10,000، وتيك توك له 6,500 لحاله.</li>
+              <li>التوقيت: يبدأ 13 ديسمبر وأكبر صرف في رمضان، بدل نوفمبر.</li>
+              <li>الأهداف: هدف أساسي 110 ألف عند تكلفة طلب 25، وطموح 145 ألف عند 15.</li>
+              <li>العروض: عرض إطلاق واحد، وشلنا الجمعة البيضاء لأنها فاتت.</li>
+              <li>اللي ما تغير: البيع الميداني، وشرط 60% بيع مباشر، وقرارات التسعير.</li>
+            </ol>
           </section>
         </div>
       </>)}
