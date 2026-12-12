@@ -95,7 +95,9 @@ export function LineChart({ x, series, height = 240, fmt = compact, area = false
     setHi(Math.max(0, Math.min(x.length - 1, i)))
   }
   const lastIdx = (s: Series) => { for (let i = s.values.length - 1; i >= 0; i--) if (s.values[i] != null) return i; return -1 }
-  const ends = series.length <= 4 ? series.map(s => ({ s, i: lastIdx(s) })).filter(e => e.i >= 0) : []
+  // أسماء نهاية الخطوط تظهر فقط إذا ما تتداخل، وإلا تكفي وسيلة الإيضاح
+  const ends0 = series.length <= 4 ? series.map(s => ({ s, i: lastIdx(s) })).filter(e => e.i >= 0) : []
+  const ends = ends0.every((e, k) => ends0.every((f, j) => j === k || Math.abs(py(e.s.values[e.i]!) - py(f.s.values[f.i]!)) > 14)) ? ends0 : []
   return (
     <div className="chart-wrap" ref={box}>
       <Legend items={series.map(s => ({ name: s.name, color: s.color, line: true }))} />
