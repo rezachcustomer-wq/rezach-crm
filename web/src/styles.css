@@ -711,3 +711,15 @@ tbody tr:hover { background: #F7F9FC; }
 .auth { background: #F3F5F8; }
 .auth form { border-radius: 10px; box-shadow: 0 8px 30px rgba(16, 24, 40, .08); }
 .auth form::before { height: 3px; }
+
+/* صور المنتجات */
+.pthumb { display: inline-grid; place-items: center; flex: none; overflow: hidden; border-radius: 8px; background: var(--ivory-deep); border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(16, 24, 40, .06); }
+.pthumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pthumb b { color: var(--muted); font-size: var(--fs-sm); }
+.pname { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+.pname-txt { display: flex; flex-direction: column; font-weight: var(--fw-medium); line-height: var(--lh-heading); }
+.product-hero { position: relative; margin: -18px -20px 4px; height: 210px; overflow: hidden; border-radius: 8px 8px 0 0; background: var(--ivory-deep); border-bottom: 1px solid var(--line); }
+.product-hero img { width: 100%; height: 100%; object-fit: cover; object-position: center 60%; display: block; transition: transform .4s ease; }
+.card.product:hover .product-hero img { transform: scale(1.03); }
+.prank { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 4px; }
+.prank .pname { padding: 8px 12px 8px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }

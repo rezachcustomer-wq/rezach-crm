@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { ProductName } from './Thumb'
 import { supabase } from './supabase'
 import { money, num, pct, iso, daysBetween, periodRange, periodLabel, prevLabel, type Period } from './format'
 import { BarChart, ChartCard, LineChart, RankBars, SERIES } from './Charts'
@@ -282,6 +283,7 @@ export default function Dashboard() {
         </ChartCard>
         <ChartCard title="المنتجات: المبيعات مقابل الربح" sub="قبل الضريبة"
           table={{ head: ['المنتج', 'البوكسات', 'المبيعات', 'الربح', 'الهامش'], rows: prodList.map(([n, v]) => [n, num(v.boxes), money(v.sales), money(v.profit), v.sales ? pct(v.profit / v.sales) : '-']) }}>
+          <div className="prank">{prodList.map(([n, v]) => <ProductName key={n} name={n} size={44} sub={<small className="muted">{num(v.boxes)} بوكس · {money(v.sales)}</small>} />)}</div>
           <BarChart cats={prodList.map(([n]) => n)} series={[
             { key: 's', name: 'المبيعات', color: SERIES[0], values: prodList.map(([, v]) => v.sales) },
             { key: 'p', name: 'الربح', color: SERIES[2], values: prodList.map(([, v]) => v.profit) },

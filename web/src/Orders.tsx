@@ -1,4 +1,5 @@
 import { DeleteDialog } from './Danger'
+import { ProductName } from './Thumb'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from './supabase'
 import { num } from './format'
@@ -203,7 +204,7 @@ function Invoice({ o, p, b, onClose }: { o: Order; p?: Profit; b?: { paid: numbe
         <div className="scroll"><table>
           <thead><tr><th>الصنف</th><th>الكمية</th><th>السعر قبل الضريبة</th><th>السعر شامل</th><th>الإجمالي شامل</th></tr></thead>
           <tbody>{o.order_items.map(i => (
-            <tr key={i.id}><td>{i.products?.name}</td><td>{num(i.qty)}</td><td>{sar2(net(i.unit_price))}</td><td>{sar2(net(i.unit_price) * VAT)}</td><td>{sar2(i.qty * net(i.unit_price) * VAT)}</td></tr>
+            <tr key={i.id}><td><ProductName name={i.products?.name} sku={i.products?.sku} size={32} /></td><td>{num(i.qty)}</td><td>{sar2(net(i.unit_price))}</td><td>{sar2(net(i.unit_price) * VAT)}</td><td>{sar2(i.qty * net(i.unit_price) * VAT)}</td></tr>
           ))}</tbody>
         </table></div>
         <table className="mini-table totals"><tbody>
@@ -276,8 +277,8 @@ function NewOrder({ accounts, products, special, stock, brandId, nextNo, onClose
             const q = Number(qty[p.id] || 0), pr = price(p.id), low = q > (stock[p.id] ?? Infinity)
             return (
               <tr key={p.id}>
-                <td>{p.name}{low && <small className="neg-text" style={{ display: 'block' }}>المخزون {num(stock[p.id])} فقط</small>}
-                  {(ex ? pr : pr / VAT) < p.unit_cost && <small className="neg-text" style={{ display: 'block' }}>السعر أقل من التكلفة</small>}</td>
+                <td><ProductName name={p.name} sku={p.sku} size={40} sub={<>{low && <small className="neg-text">المخزون {num(stock[p.id])} فقط</small>}
+                  {(ex ? pr : pr / VAT) < p.unit_cost && <small className="neg-text">السعر أقل من التكلفة</small>}</>} /></td>
                 <td>{p.pieces_per_carton ? <input type="number" min={0} inputMode="numeric" className="qty" aria-label={`كراتين ${p.name}`}
                   onChange={e => setQty({ ...qty, [p.id]: String(Number(e.target.value || 0) * (p.pieces_per_carton || 1)) })} /> : '-'}</td>
                 <td><input type="number" min={0} inputMode="numeric" className="qty" aria-label={`بوكسات ${p.name}`} value={qty[p.id] || ''} onChange={e => setQty({ ...qty, [p.id]: e.target.value })} /></td>

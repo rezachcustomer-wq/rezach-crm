@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { ProductName } from './Thumb'
 import { supabase } from './supabase'
 import { num } from './format'
 import { sar2 } from './Products'
@@ -154,7 +155,7 @@ export default function Reports() {
           {T.rows.length === 0 ? <div className="empty">ما فيه بيانات في هذي الفترة</div> : (
             <div className="scroll"><table className="stack">
               <thead><tr>{T.head.map(h => <th key={h}>{h}</th>)}</tr></thead>
-              <tbody>{T.rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} data-l={T.head[j]} className={j > 1 ? 'nowrap' : ''}>{c}</td>)}</tr>)}</tbody>
+              <tbody>{T.rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} data-l={T.head[j]} className={j > 1 ? 'nowrap' : ''}>{tab === 'prod' && j === 0 ? <ProductName name={String(c)} size={32} /> : c}</td>)}</tr>)}</tbody>
             </table></div>
           )}
         </section>

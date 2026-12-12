@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { productImg } from './Thumb'
 import { supabase } from './supabase'
 import { money, num, pct } from './format'
 import { FormModal, clean, arabicError, type Field } from './ui'
@@ -154,6 +155,7 @@ export default function Products() {
             const w = (v: number) => `${retail ? Math.max(0, v / retail * 100) : 0}%`
             return (
               <div className="card product" key={p.id}>
+                {productImg(p.name, p.sku) && <div className="product-hero"><img src={productImg(p.name, p.sku)!} alt={p.name} loading="lazy" /></div>}
                 <div className="card-head">
                   <h2>{p.name}</h2>
                   <span className="code-tag">{p.sku}</span>
