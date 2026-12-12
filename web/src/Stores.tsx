@@ -55,7 +55,7 @@ export default function Stores() {
     setBrandId(b.data?.[0]?.id || '')
     setRole((me.data as { role?: string } | null)?.role || '')
     const order = ['salla', 'zid', 'custom', 'hungerstation', 'jahez', 'keeta', 'ninja', 'whatsapp']
-    setChs(((c.data || []) as Ch[]).sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind)))
+    setChs(((c.data || []) as Ch[]).filter(x => x.kind !== 'zid').sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind)))
     const n = <T,>(rows: T[], keys: (keyof T)[]) => rows.map(x => { const o = { ...x }; keys.forEach(k => { if (o[k] != null) (o[k] as unknown) = Number(o[k]) }); return o })
     setSt(n((s.data || []) as St[], ['orders', 'gross_sales', 'visits', 'units', 'cancellations', 'returns', 'return_value']))
     setTr(n((t.data || []) as Tr[], ['visits', 'orders', 'sales']))
