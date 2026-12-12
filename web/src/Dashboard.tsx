@@ -1,14 +1,18 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from './supabase'
 import { money, num, pct, iso, daysBetween, periodRange, periodLabel, prevLabel, type Period } from './format'
+import { BarChart, ChartCard, LineChart, RankBars, SERIES } from './Charts'
 
 type Channel = 'all' | 'rep' | 'salla'
 
 type Order = {
-  id: string; order_date: string; total: number; delivery_cost: number; source: string
-  account: { id: string; is_related_party: boolean; city: { region: { name: string } | null } | null } | null
+  id: string; order_date: string; total: number; delivery_cost: number; source: string; channel: string | null
+  account: { id: string; legal_name: string; short_name: string | null; is_related_party: boolean; city: { region: { name: string } | null } | null } | null
 }
-type Item = { qty: number; unit_cost: number; boxes: number; line_total: number; product: { name: string } | null; order: { order_date: string; source: string } }
+type Item = { qty: number; unit_cost: number; boxes: number; line_total: number; product: { name: string } | null; order: { order_date: string; source: string; account_id: string } }
+type Bal = { due: number; paid: number; days_overdue: number | null }
+const CH_AR: Record<string, string> = { wholesale: 'جملة وشركات', salla: 'متجر سلة', zid: 'زد', rep: 'المندوب', retail: 'تجزئة', whatsapp: 'واتساب', influencer: 'مؤثرون', hungerstation: 'هنقرستيشن', jahez: 'جاهز', keeta: 'كيتا', ninja: 'نينجا', other: 'أخرى' }
+const GREY = '#BDB2A4'
 type Account = {
   id: string; legal_name: string; short_name: string | null; status: string; abc_class: string | null; abc_manual: string | null
   last_order_at: string | null; first_order_at: string | null; balance: number; credit_limit: number
@@ -32,6 +36,7 @@ export default function Dashboard() {
   const [lateActivities, setLateActivities] = useState(0)
   const [abcSales, setAbcSales] = useState<Record<string, number>>({})
   const [ads, setAds] = useState({ spend: 0, revenue: 0, visible: false })
+  const [bal, setBal] = useState<Bal[]>([])
 
   const r = useMemo(() => periodRange(period), [period])
 
@@ -43,14 +48,14 @@ export default function Dashboard() {
       const d90 = new Date(); d90.setDate(d90.getDate() - 90)
 
       let oq = supabase.from('sales_orders')
-        .select('id, order_date, total, delivery_cost, source, account:accounts(id, is_related_party, city:cities(region:regions(name)))')
+        .select('id, order_date, total, delivery_cost, source, channel, account:accounts(id, legal_name, short_name, is_related_party, city:cities(region:regions(name)))')
         .neq('status', 'cancelled').gte('order_date', r.prevFrom).lte('order_date', r.to)
       let iq = supabase.from('order_items')
-        .select('qty, unit_cost, boxes, line_total, product:products(name), order:sales_orders!inner(order_date, source, status)')
+        .select('qty, unit_cost, boxes, line_total, product:products(name), order:sales_orders!inner(order_date, source, status, account_id)')
         .gte('order.order_date', r.from).lte('order.order_date', r.to).neq('order.status', 'cancelled')
       if (channel !== 'all') { oq = oq.eq('source', channel); iq = iq.eq('order.source', channel) }
 
-      const [o, it, ac, tg, pay, inv, act, s90, cs, idl] = await Promise.all([
+      const [o, it, ac, tg, pay, inv, act, s90, cs, idl, bl] = await Promise.all([
         oq,
         iq,
         supabase.from('accounts').select('id, legal_name, short_name, status, abc_class, abc_manual, last_order_at, first_order_at, balance, credit_limit, overdue_amount, max_overdue_days, city:cities(name)'),
@@ -61,6 +66,7 @@ export default function Dashboard() {
         supabase.from('sales_orders').select('account_id, total').neq('status', 'cancelled').gt('order_date', iso(d90)),
         supabase.from('campaign_stats').select('spend, revenue').gte('stat_date', r.from).lte('stat_date', r.to),
         supabase.from('influencer_deals').select('cost, revenue, status').gte('publish_date', r.from).lte('publish_date', r.to),
+        supabase.from('order_balance').select('due, paid, days_overdue'),
       ])
       if (cancel) return
       const firstErr = [o, it, ac, tg, pay, inv, act, s90].find(x => x.error)?.error
@@ -79,6 +85,7 @@ export default function Dashboard() {
       const by: Record<string, number> = { A: 0, B: 0, C: 0 }
       ;(s90.data || []).forEach((x: { account_id: string; total: number }) => { by[cls[x.account_id] || 'C'] += Number(x.total) })
       setAbcSales(by)
+      setBal((bl.data || []) as Bal[])
       // بطاقة الإعلانات تظهر لمن يملك صلاحية التسويق فقط (غيرهم ترجع له صفوف صفر بسبب الحماية)
       const dl = (idl.data || []).filter((d: { status: string }) => d.status !== 'cancelled')
       setAds({
@@ -122,38 +129,61 @@ export default function Dashboard() {
   const noOrder20 = accounts.filter(a => ['declining', 'at_risk', 'stopped'].includes(a.status)).length
   const overLimit = accounts.filter(a => a.credit_limit > 0 && a.balance > a.credit_limit).length
 
-  // الرسم اليومي أو الشهري
+  // اتجاه المبيعات: يومي للفترات القصيرة وشهري للسنة، مع الفترة السابقة بنفس الطول
   const byMonth = r.days > 31
-  const buckets: { key: string; label: string; value: number }[] = []
+  const keyOf = (d: string) => byMonth ? d.slice(0, 7) : d
+  const xs: string[] = [], pxs: string[] = []
   if (byMonth) {
-    for (let m = 0; m <= new Date().getMonth(); m++) buckets.push({ key: String(m + 1).padStart(2, '0'), label: String(m + 1), value: 0 })
-    cur.forEach(o => { const b = buckets.find(x => x.key === o.order_date.slice(5, 7)); if (b) b.value += Number(o.total) })
+    const y = Number(r.from.slice(0, 4))
+    for (let m = 1; m <= Number(r.to.slice(5, 7)); m++) { xs.push(`${y}-${String(m).padStart(2, '0')}`); pxs.push(`${y - 1}-${String(m).padStart(2, '0')}`) }
   } else {
-    const d = new Date(r.from + 'T00:00:00')
-    for (let i = 0; i < r.days; i++) { const k = iso(d); buckets.push({ key: k, label: String(d.getDate()), value: 0 }); d.setDate(d.getDate() + 1) }
-    cur.forEach(o => { const b = buckets.find(x => x.key === o.order_date); if (b) b.value += Number(o.total) })
+    const d = new Date(r.from + 'T00:00:00'), q = new Date(r.prevFrom + 'T00:00:00')
+    for (let i = 0; i < r.days; i++) { xs.push(iso(d)); pxs.push(iso(q)); d.setDate(d.getDate() + 1); q.setDate(q.getDate() + 1) }
   }
-  const perBucketTarget = target > 0 ? target / buckets.length : 0
-  const maxV = Math.max(perBucketTarget, ...buckets.map(b => b.value), 1)
+  const sumBy = (list: Order[], keys: string[]) => keys.map(k => list.filter(o => keyOf(o.order_date) === k).reduce((s, o) => s + Number(o.total), 0))
+  const curVals = sumBy(cur, xs), prevVals = sumBy(prev, pxs)
+  const profitVals = xs.map(k => items.filter(i => keyOf(i.order.order_date) === k).reduce((s, i) => s + Number(i.line_total) - Number(i.unit_cost) * Number(i.qty), 0))
+  const trend = [
+    { key: 'cur', name: 'المبيعات', color: SERIES[0], values: curVals },
+    { key: 'pr', name: 'الربح', color: SERIES[2], values: profitVals },
+    { key: 'prev', name: 'الفترة السابقة', color: GREY, values: prevVals },
+  ]
 
-  // القنوات والمناطق والمنتجات
-  const chRep = cur.filter(o => o.source === 'rep' && !o.account?.is_related_party).reduce((s, o) => s + Number(o.total), 0)
-  const chSalla = cur.filter(o => o.source === 'salla').reduce((s, o) => s + Number(o.total), 0)
-  const chRel = cur.filter(o => o.account?.is_related_party && o.source !== 'salla').reduce((s, o) => s + Number(o.total), 0)
-  const chMax = Math.max(chRep, chSalla, chRel, 1)
+  // العملاء: المبيعات والربح والهامش (الهامش = الربح ÷ الفاتورة شامل الضريبة)
+  const cust: Record<string, { name: string; sales: number; profit: number; n: number }> = {}
+  cur.forEach(o => {
+    const id = o.account?.id || '-'
+    cust[id] = cust[id] || { name: o.account?.short_name || o.account?.legal_name || 'بدون عميل', sales: 0, profit: 0, n: 0 }
+    cust[id].sales += Number(o.total); cust[id].n++
+  })
+  items.forEach(i => { const c = cust[i.order.account_id]; if (c) c.profit += Number(i.line_total) - Number(i.unit_cost) * Number(i.qty) })
+  const custList = Object.values(cust).sort((a, b) => b.sales - a.sales).slice(0, 10)
+
+  // المنتجات
+  const prods: Record<string, { sales: number; profit: number; boxes: number }> = {}
+  items.forEach(i => {
+    const n = i.product?.name || 'منتج'
+    prods[n] = prods[n] || { sales: 0, profit: 0, boxes: 0 }
+    prods[n].sales += Number(i.line_total)
+    prods[n].profit += Number(i.line_total) - Number(i.unit_cost) * Number(i.qty)
+    prods[n].boxes += Number(i.boxes)
+  })
+  const prodList = Object.entries(prods).sort((a, b) => b[1].sales - a[1].sales).slice(0, 6)
+
+  // القنوات حسب حقل القناة في الطلب
+  const chans: Record<string, number> = {}
+  cur.forEach(o => { const k = o.account?.is_related_party ? 'ساكورا (طرف ذو علاقة)' : CH_AR[o.channel || o.source] || o.channel || o.source; chans[k] = (chans[k] || 0) + Number(o.total) })
+  const chanList = Object.entries(chans).sort((a, b) => b[1] - a[1])
 
   const regions: Record<string, number> = {}
   cur.forEach(o => { const n = o.account?.city?.region?.name || 'غير محددة'; regions[n] = (regions[n] || 0) + Number(o.total) })
   const regionList = Object.entries(regions).sort((a, b) => b[1] - a[1]).slice(0, 6)
 
-  const prods: Record<string, { profit: number; boxes: number }> = {}
-  items.forEach(i => {
-    const n = i.product?.name || 'منتج'
-    prods[n] = prods[n] || { profit: 0, boxes: 0 }
-    prods[n].profit += Number(i.line_total) - Number(i.unit_cost) * Number(i.qty)
-    prods[n].boxes += Number(i.boxes)
-  })
-  const prodList = Object.entries(prods).sort((a, b) => b[1].profit - a[1].profit).slice(0, 5)
+  // أعمار الديون من رصيد الفواتير الفعلي
+  const AGES: [string, (d: number) => boolean][] = [['لم يستحق', d => d <= 0], ['1 إلى 30 يوم', d => d > 0 && d <= 30], ['31 إلى 60', d => d > 30 && d <= 60], ['61 إلى 90', d => d > 60 && d <= 90], ['فوق 90 يوم', d => d > 90]]
+  const open = bal.filter(b => Number(b.due) > 0.005)
+  const aging = AGES.map(([l, f]) => ({ l, v: open.filter(b => f(Number(b.days_overdue || 0))).reduce((s, b) => s + Number(b.due), 0) }))
+  const paidAll = bal.reduce((s, b) => s + Number(b.paid), 0), dueAll = open.reduce((s, b) => s + Number(b.due), 0)
 
   const abcCount = (c: string) => accounts.filter(a => (a.abc_manual || a.abc_class || 'C') === c).length
   const abcTotal = (abcSales.A || 0) + (abcSales.B || 0) + (abcSales.C || 0)
@@ -240,77 +270,44 @@ export default function Dashboard() {
         </div>
       </section>
 
-      <section className="row">
-        <div className="card" style={{ flex: '2 1 480px' }}>
-          <div className="card-head">
-            <h2>{byMonth ? 'المبيعات الشهرية' : 'المبيعات اليومية'} مقابل المستهدف</h2>
-            <span className="hint">الخط المتقطع = المطلوب {byMonth ? 'كل شهر' : 'كل يوم'}</span>
-          </div>
-          <svg viewBox="0 0 600 220" role="img" aria-label="رسم المبيعات" style={{ width: '100%', height: 'auto' }}>
-            <defs>
-              {/* تدرج معدني للأعمدة: نحاسي في الأسفل وذهبي شمبانيا في الأعلى */}
-              <linearGradient id="barMetal" x1="0" y1="1" x2="0" y2="0">
-                <stop offset="0%" className="stop-bronze" />
-                <stop offset="45%" className="stop-orange" />
-                <stop offset="85%" className="stop-gold" />
-                <stop offset="100%" className="stop-champagne" />
-              </linearGradient>
-            </defs>
-            {[40, 90, 140].map(y => <line key={y} x1="0" y1={y} x2="600" y2={y} className="chart-grid" />)}
-            <line x1="0" y1="190" x2="600" y2="190" className="chart-base" />
-            {buckets.map((b, i) => {
-              const w = 600 / buckets.length
-              const h = (b.value / maxV) * 170
-              return (
-                <g key={b.key}>
-                  <rect x={600 - (i + 1) * w + w * 0.2} y={190 - h} width={w * 0.6} height={h} fill="url(#barMetal)" rx="3">
-                    <title>{b.label}: {money(b.value)}</title>
-                  </rect>
-                  {(buckets.length <= 12 || i % 5 === 0) && <text x={600 - (i + 0.5) * w} y="208" textAnchor="middle" className="chart-axis">{b.label}</text>}
-                </g>
-              )
-            })}
-            {perBucketTarget > 0 && <line x1="0" y1={190 - (perBucketTarget / maxV) * 170} x2="600" y2={190 - (perBucketTarget / maxV) * 170} className="chart-target" strokeDasharray="6 6" strokeWidth="1.5" />}
-            {sales === 0 && <text x="300" y="120" textAnchor="middle" className="chart-note">لا توجد مبيعات في هذه الفترة</text>}
-          </svg>
-        </div>
-        <div className="card" style={{ flex: '1 1 280px' }}>
-          <h2>المبيعات حسب القناة</h2>
-          {[['المندوب', chRep, ''], ['متجر سلة', chSalla, ' c2'], ['ساكورا (طرف ذو علاقة)', chRel, ' c3']].map(([n, v, c]) => (
-            <div key={n as string} className="channel">
-              <div className="list"><div className="item"><span>{n}</span><span>{money(v as number)}</span></div></div>
-              <div className={'bar thick' + c}><div style={{ width: `${((v as number) / chMax) * 100}%` }} /></div>
-            </div>
-          ))}
-        </div>
-      </section>
+      <ChartCard title={byMonth ? 'المبيعات والربح شهريا' : 'المبيعات والربح يوميا'} sub={`شامل الضريبة، مقارنة ${prevLabel[period]}${target > 0 ? ` · المستهدف ${money(target)}` : ''}`}
+        table={{ head: [byMonth ? 'الشهر' : 'اليوم', 'المبيعات', 'الربح', 'الفترة السابقة'], rows: xs.map((k, i) => [k, money(curVals[i]), money(profitVals[i]), money(prevVals[i])]) }}>
+        <LineChart x={xs} series={trend} height={260} />
+      </ChartCard>
 
-      <section className="grid3">
-        <div className="card">
-          <h2>المبيعات حسب المنطقة</h2>
-          <div className="list">
-            {regionList.length ? regionList.map(([n, v]) => <div className="item" key={n}><span>{n}</span><span>{money(v)}</span></div>)
-              : <div className="empty">لا توجد مبيعات بعد</div>}
-          </div>
-        </div>
-        <div className="card">
-          <h2>أفضل المنتجات ربحية</h2>
-          <div className="list">
-            {prodList.length ? prodList.map(([n, v]) => <div className="item" key={n}><span>{n}</span><span>{money(v.profit)} · {num(v.boxes)} بوكس</span></div>)
-              : <div className="empty">لا توجد مبيعات بعد</div>}
-          </div>
-        </div>
-        <div className="card">
-          <h2>تصنيف العملاء</h2>
-          <div className="list">
-            {['A', 'B', 'C'].map(c => (
-              <div className="item" key={c}><span>فئة {c}</span>
-                <span>{num(abcCount(c))} عميل · {abcTotal > 0 ? pct((abcSales[c] || 0) / abcTotal) : '0%'} من المبيعات</span></div>
-            ))}
-          </div>
-          <span className="hint">حسب مبيعات آخر 90 يوما</span>
-        </div>
-      </section>
+      <div className="grid2">
+        <ChartCard title="أعلى العملاء مبيعا" sub="الربح والهامش تحت اسم كل عميل"
+          table={{ head: ['العميل', 'الطلبات', 'المبيعات', 'الربح', 'الهامش'], rows: custList.map(c => [c.name, c.n, money(c.sales), money(c.profit), c.sales ? pct(c.profit / c.sales) : '-']) }}>
+          <RankBars rows={custList.map(c => ({ label: c.name, value: c.sales, note: `ربح ${money(c.profit)} · هامش ${c.sales ? pct(c.profit / c.sales) : '-'}` }))} />
+        </ChartCard>
+        <ChartCard title="المنتجات: المبيعات مقابل الربح" sub="قبل الضريبة"
+          table={{ head: ['المنتج', 'البوكسات', 'المبيعات', 'الربح', 'الهامش'], rows: prodList.map(([n, v]) => [n, num(v.boxes), money(v.sales), money(v.profit), v.sales ? pct(v.profit / v.sales) : '-']) }}>
+          <BarChart cats={prodList.map(([n]) => n)} series={[
+            { key: 's', name: 'المبيعات', color: SERIES[0], values: prodList.map(([, v]) => v.sales) },
+            { key: 'p', name: 'الربح', color: SERIES[2], values: prodList.map(([, v]) => v.profit) },
+          ]} />
+        </ChartCard>
+      </div>
+
+      <div className="grid2">
+        <ChartCard title="الديون حسب العمر" sub={`محصل ${money(paidAll)} · متبقي ${money(dueAll)} · كل الفواتير`}
+          table={{ head: ['العمر', 'المبلغ المتبقي'], rows: aging.map(a => [a.l, money(a.v)]) }}>
+          <BarChart cats={aging.map(a => a.l)} series={[{ key: 'd', name: 'المتبقي', color: SERIES[1], values: aging.map(a => a.v) }]} />
+        </ChartCard>
+        <ChartCard title="المبيعات حسب القناة" table={{ head: ['القناة', 'المبيعات', 'النسبة'], rows: chanList.map(([n, v]) => [n, money(v), sales ? pct(v / sales) : '-']) }}>
+          <RankBars rows={chanList.map(([n, v]) => ({ label: n, value: v, note: sales ? pct(v / sales) : '' }))} color={SERIES[4]} />
+        </ChartCard>
+      </div>
+
+      <div className="grid2">
+        <ChartCard title="المبيعات حسب المنطقة" table={{ head: ['المنطقة', 'المبيعات'], rows: regionList.map(([n, v]) => [n, money(v)]) }}>
+          <RankBars rows={regionList.map(([n, v]) => ({ label: n, value: v }))} color={SERIES[2]} />
+        </ChartCard>
+        <ChartCard title="تصنيف العملاء ABC" sub="نصيب كل فئة من مبيعات آخر 90 يوما"
+          table={{ head: ['الفئة', 'العملاء', 'المبيعات', 'النسبة'], rows: ['A', 'B', 'C'].map(c => [c, abcCount(c), money(abcSales[c] || 0), abcTotal ? pct((abcSales[c] || 0) / abcTotal) : '-']) }}>
+          <RankBars rows={['A', 'B', 'C'].map((c, i) => ({ label: `فئة ${c}`, value: abcSales[c] || 0, note: `${num(abcCount(c))} عميل · ${abcTotal ? pct((abcSales[c] || 0) / abcTotal) : '0%'}`, color: [SERIES[0], SERIES[3], GREY][i] }))} />
+        </ChartCard>
+      </div>
 
       <section className="card">
         <div className="card-head"><h2>عملاء يحتاجون متابعة</h2><span className="hint">الأولوية لفئة A ثم الأقدم طلبا</span></div>
