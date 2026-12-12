@@ -862,3 +862,7 @@ tbody tr:hover { background: #F7F9FC; }
 .inv-brand img { width: 130px; height: auto; display: block; margin-bottom: 4px; }
 .inv-pills { display: flex; gap: 6px; margin-bottom: 4px; }
 table.mini-table.totals tr.grand td { font-size: var(--fs-md); font-weight: var(--fw-bold); color: var(--navy); border-top: 2px solid var(--navy); background: var(--navy-soft); }
+.ord-item { white-space: nowrap; }
+.ord-cust { display: inline-block; min-width: 110px; }
+.ord-table td:last-child { width: 1%; }
+@media (max-width: 1280px) { .ord-item em { display: none; } .ord-table td, .ord-table th { padding-inline: 10px; } }

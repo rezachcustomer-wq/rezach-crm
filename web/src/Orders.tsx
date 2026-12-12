@@ -180,12 +180,12 @@ export default function Orders() {
                   <td data-l="الحالة"><span className={'pill ' + st[1]}>{st[0]}</span></td>
                   <td data-l="السداد">{o.status === 'cancelled' ? '-' : <><span className={'pill ' + ps[1]}>{ps[0]}</span>{b && b.due > 0.005 && b.st === 'partial' && <small className="ord-sub">باقي {sar2(b.due)}</small>}</>}</td>
                   <td><div className="row-actions">
-                    <button className="btn-secondary btn-xs" onClick={() => setInv(o)}>الفاتورة</button>
-                    {canEdit && <RowMenu>
-                      {o.status === 'new' && <button onClick={() => setStatus(o, 'delivered')}>تم التوصيل</button>}
-                      {o.status !== 'cancelled' && <CancelBtn onConfirm={() => setStatus(o, 'cancelled')} />}
-                      <button className="danger" onClick={() => setDel(o)}>حذف الطلب</button>
-                    </RowMenu>}
+                    <RowMenu>
+                      <button onClick={() => setInv(o)}>عرض الفاتورة</button>
+                      {canEdit && o.status === 'new' && <button onClick={() => setStatus(o, 'delivered')}>تم التوصيل</button>}
+                      {canEdit && o.status !== 'cancelled' && <CancelBtn onConfirm={() => setStatus(o, 'cancelled')} />}
+                      {canEdit && <button className="danger" onClick={() => setDel(o)}>حذف الطلب</button>}
+                    </RowMenu>
                   </div></td>
                 </tr>
               )
