@@ -19,7 +19,7 @@ const RULES: [string, string, string, number?][] = [
   ['abc_a_cutoff', 'حد الفئة A (%)', 'العملاء اللي يجيبون أول هذي النسبة من المبيعات', 100],
   ['abc_b_cutoff', 'حد الفئة B (%)', 'الباقي فئة C', 100],
 ]
-const ROLES: [string, string][] = [['admin', 'مدير النظام'], ['manager', 'المدير'], ['rep', 'المندوب'], ['accountant', 'المحاسب'], ['marketing', 'مسؤول التسويق'], ['content', 'مسؤول المحتوى']]
+const ROLES: [string, string][] = [['admin', 'مدير النظام'], ['manager', 'المدير'], ['rep', 'المندوب'], ['accountant', 'المحاسب'], ['marketing', 'مسؤول التسويق'], ['content', 'مسؤول المحتوى'], ['viewer', 'مندوب مطلع']]
 const TBL: Record<string, string> = { sales_orders: 'طلب', accounts: 'عميل', order_payments: 'دفعة', order_items: 'صنف طلب', products: 'منتج', targets: 'مستهدف', activities: 'زيارة', deals: 'صفقة', settings: 'إعدادات', profiles: 'مستخدم', marketing_settings: 'إعدادات التسويق', contacts: 'جهة اتصال' }
 const ACT: Record<string, string> = { insert: 'إضافة', update: 'تعديل', delete: 'حذف', delete_reason: 'سبب حذف' }
 const label = (d: Record<string, unknown> | null) => d ? String(d.legal_name ?? d.order_no ?? d.name ?? d.full_name ?? d.title ?? d.key ?? '') : ''
@@ -171,6 +171,7 @@ export default function SettingsPage() {
           <tr><td>المحاسب</td><td>الفواتير والتحصيل والمستهدفات</td></tr>
           <tr><td>مسؤول التسويق</td><td>صفحات التسويق والحملات والمؤثرين</td></tr>
           <tr><td>مسؤول المحتوى</td><td>صفحة المحتوى فقط</td></tr>
+          <tr><td>مندوب مطلع</td><td>يشوف كل النظام، ويسجل فواتير مبيعات جديدة فقط</td></tr>
         </tbody></table>
       </section>}
 

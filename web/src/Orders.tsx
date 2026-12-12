@@ -79,6 +79,8 @@ export default function Orders() {
   useEffect(() => { load() }, [load])
 
   const canEdit = ['admin', 'manager'].includes(role)
+  // المندوب المطلع يسجل فواتير جديدة فقط
+  const canCreate = canEdit || role === 'viewer'
   const live = orders.filter(o => o.status !== 'cancelled')
   const list = useMemo(() => orders.filter(o => filter === 'all' || o.status === filter)
     .sort((a, b) => b.order_date.localeCompare(a.order_date) || Number(b.order_no || 0) - Number(a.order_no || 0)), [orders, filter])
@@ -103,7 +105,7 @@ export default function Orders() {
           <h1>الطلبات والفواتير</h1>
           <p>كل الإجماليات شاملة الضريبة 15%. الربح = صافي السعر بدون ضريبة ناقص التكلفة. الهامش = الربح ÷ إجمالي الفاتورة</p>
         </div>
-        {canEdit && <button className="btn btn-sm" onClick={() => setCreating(true)}>+ طلب جديد</button>}
+        {canCreate && <button className="btn btn-sm" onClick={() => setCreating(true)}>+ طلب جديد</button>}
       </header>
 
       {error && <div className="msg err">{error}</div>}
