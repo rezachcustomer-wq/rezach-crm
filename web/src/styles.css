@@ -550,3 +550,28 @@ details .check-list { margin-top: 8px; }
 
 .nav-item.ai-item { color: var(--gold-light); border: 1px solid var(--side-line); margin-bottom: 8px; }
 .nav-item.ai-item:hover { color: #fff; }
+
+/* صفحة حملة 90 يوم بألوان ملف الخطة */
+.c90 { --c-navy: #12239E; --c-blue: #118DFF; --c-green: #1AAB40; --c-orange: #E66C37; --c-red: #D64550; display: flex; flex-direction: column; gap: 20px; }
+.c90 .c90-banner { background: var(--c-navy); color: #fff; border-radius: 12px; padding: 18px 22px; }
+.c90 .c90-banner h1 { color: #fff; }
+.c90 .c90-banner p { color: #E1E3F2; }
+.c90 .c90-banner .pill { background: #fff; color: var(--c-navy); }
+.c90 .tab.active::after { background: var(--c-blue); }
+.c90 .kpi { border-top: 4px solid var(--c-navy); }
+.c90 .kpi:nth-child(4n+1) { border-top-color: var(--c-green); }
+.c90 .kpi:nth-child(4n+2) { border-top-color: var(--c-navy); }
+.c90 .kpi:nth-child(4n+3) { border-top-color: var(--c-orange); }
+.c90 .kpi:nth-child(4n+4) { border-top-color: var(--c-blue); }
+.c90 .kpi.primary { background: #fff; }
+.c90 .kpi.primary .bar > div { background: var(--c-blue); }
+.c90 .kpi .value { color: #252423; }
+.c90 .check-row input { accent-color: var(--c-blue); }
+.c90 .pill.st-active { background: #E2F4E7; color: #107C10; }
+.c90 .c90-phases { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.c90 .c90-ph { color: #fff; padding: 14px 22px; display: flex; flex-direction: column; gap: 2px; clip-path: polygon(18px 0, 100% 0, calc(100% - 18px) 50%, 100% 100%, 18px 100%, 0 50%); opacity: .82; }
+.c90 .c90-ph:first-child { clip-path: polygon(18px 0, 100% 0, 100% 100%, 18px 100%, 0 50%); }
+.c90 .c90-ph.on { opacity: 1; box-shadow: inset 0 -4px 0 #fff; }
+.c90 .c90-ph b { font-size: var(--fs-lg, 18px); }
+.c90 .c90-ph small { color: #fff; opacity: .9; }
+@media (max-width: 700px) { .c90 .c90-phases { grid-template-columns: minmax(0, 1fr); } .c90 .c90-ph, .c90 .c90-ph:first-child { clip-path: none; border-radius: 8px; } }

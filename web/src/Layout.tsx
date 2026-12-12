@@ -6,6 +6,7 @@ import Marketing from './Marketing'
 import Customers from './Customers'
 import Products from './Products'
 import Orders from './Orders'
+import Campaign90 from './Campaign90'
 import LaunchPlan from './LaunchPlan'
 import Assistant from './Assistant'
 import Collection from './Collection'
@@ -18,6 +19,7 @@ import Stores from './Stores'
 const NAV = [
   { key: 'dashboard', label: 'لوحة التحكم', ready: true },
   { key: 'marketing', label: 'التسويق', ready: true },
+  { key: 'campaign90', label: 'حملة 90 يوم', ready: true },
   { key: 'launch', label: 'خطة الإطلاق والسوشيال', ready: true },
   { key: 'social', label: 'حسابات السوشيال', ready: true },
   { key: 'content', label: 'المحتوى', ready: true },
@@ -65,7 +67,7 @@ export default function Layout({ session }: { session: Session }) {
         </div>
       </nav>
       <main className="main">
-        {page === 'dashboard' ? <Dashboard /> : page === 'marketing' ? <Marketing /> : page === 'accounts' ? <Customers /> : page === 'products' ? <Products /> : page === 'orders' ? <Orders /> : page === 'launch' ? <LaunchPlan /> : page === 'collection' ? <Collection /> : page === 'social' ? <Social /> : page === 'content' ? <Content /> : page === 'influencers' ? <Influencers /> : page === 'tracking' ? <Tracking /> : page === 'stores' ? <Stores /> : (
+        {page === 'dashboard' ? <Dashboard /> : page === 'marketing' ? <Marketing /> : page === 'accounts' ? <Customers /> : page === 'products' ? <Products /> : page === 'orders' ? <Orders /> : page === 'launch' ? <LaunchPlan /> : page === 'campaign90' ? <Campaign90 /> : page === 'collection' ? <Collection /> : page === 'social' ? <Social /> : page === 'content' ? <Content /> : page === 'influencers' ? <Influencers /> : page === 'tracking' ? <Tracking /> : page === 'stores' ? <Stores /> : (
           <div className="card">
             <h2>{current.label}</h2>
             <div className="empty">هذي الشاشة تحت البناء، وبتكون جاهزة في المراحل الجاية.</div>
