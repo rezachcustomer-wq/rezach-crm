@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 // رسوم بيانية بنمط لوحات التحليل: خطوط رفيعة، شبكة هادئة، تلميح عند المرور، وعرض جدول لكل رسم
 // الألوان الفئوية ثابتة لكل منصة ولا تتغير مع الفلترة (فحصت بأداة التحقق من التمييز لعمى الألوان)
-export const SERIES = ['#C0661F', '#A8325E', '#00A389', '#E3A21A', '#6A4CE2', '#2E8B3A']
+export const SERIES = ['#1F66C1', '#E07B39', '#14967F', '#8E5CC9', '#C9A227', '#C2415D']
 export const PLATFORM_COLOR: Record<string, string> = {
   tiktok: SERIES[0], instagram: SERIES[1], x: SERIES[2], snapchat: SERIES[3], facebook: SERIES[4], youtube: SERIES[5],
 }

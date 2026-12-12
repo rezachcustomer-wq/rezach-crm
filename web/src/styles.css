@@ -619,3 +619,95 @@ details .check-list { margin-top: 8px; }
 .msg.toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
 .deals-board .deal .row-actions { flex-wrap: wrap; }
 .deals-board .deal .row-actions button { white-space: nowrap; }
+
+/* =================================================================
+   الهوية الرسمية (نمط الأنظمة المؤسسية مثل Zoho)
+   كحلي وأزرق مؤسسي على خلفية رمادية فاتحة. العمود الجانبي يبقى كما هو.
+   ================================================================= */
+:root {
+  --ivory: #F3F5F8;
+  --ivory-deep: #EBEFF4;
+  --ink: #1B2533;
+  --ink-muted: #5B6677;
+  --bronze-text: #1A5BA8;
+  --burgundy: #12345E;
+  --gold-light: #A9C3E6;
+  --gold-champagne: #E4EDF8;
+  --gold-orange: #1F66C1;
+  --gold-bronze: #1A4F8F;
+  --line: #E1E6ED;
+  --line-soft: #EDF0F4;
+  --line-gold: #D6DEE9;
+  --track: #E6EBF1;
+  --field-border: #CBD3DE;
+  --metal: #1F66C1;
+  --metal-soft: #E4EDF8;
+  --metal-hover: #1A56A3;
+  --metal-bar: #1F66C1;
+  --metal-edge: #1F66C1;
+  --shine-inset: 0 0 0 transparent;
+  --shadow-gold: 0 1px 2px rgba(16, 24, 40, .10);
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, .05);
+  --focus-ring: 0 0 0 3px rgba(31, 102, 193, .22);
+  --chart-1: #1F66C1; --chart-2: #7FA6DB; --chart-3: #12345E; --chart-4: #E07B39;
+  --chart-grid: #EDF0F4; --chart-axis: #CBD3DE;
+  --neutral-text: #3E4857; --neutral-bg: #EBEFF4;
+}
+/* العمود الجانبي يحتفظ بألوانه الذهبية الأصلية */
+.side {
+  --ink: #29231F;
+  --gold-light: #F8C477; --gold-champagne: #FFE5B8; --gold-orange: #ECA34B; --gold-bronze: #C77A2D;
+  --metal: linear-gradient(135deg, #FFE5B8 0%, #F8C477 38%, #ECA34B 72%, #C77A2D 100%);
+  --metal-hover: linear-gradient(135deg, #FFEBC8 0%, #FACF8C 38%, #F0AE5C 72%, #CF8636 100%);
+  --metal-edge: linear-gradient(90deg, #C77A2D, #F8C477 30%, #FFE5B8 50%, #F8C477 70%, #C77A2D);
+  --shine-inset: inset 0 1px 0 rgba(255, 255, 255, .65), inset 0 -1px 0 rgba(140, 80, 20, .25);
+}
+
+/* شريط علوي رفيع يعطي طابع النظام المؤسسي */
+.main { padding: 28px 32px; gap: 20px; }
+.page-head { padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.page-head h1 { font-size: 1.5rem; font-weight: var(--fw-semibold); color: var(--ink); }
+.page-head h1::after { display: none; }
+.page-head p { font-size: var(--fs-sm); }
+
+/* البطاقات: حواف أصغر وحدود هادئة */
+.card { border-radius: 8px; padding: 18px 20px; }
+.card h2 { font-size: var(--fs-md); color: var(--ink); }
+.kpi { border-radius: 8px; padding: 16px 18px; }
+.kpi::before { display: none; }
+.kpi .label { font-size: var(--fs-sm); }
+.kpi.primary { border: 1px solid var(--line); background: var(--surface); border-inline-start: 3px solid var(--metal); box-shadow: var(--shadow-card); }
+.kpi.primary .value { color: var(--bronze-text); }
+.bar { border-radius: 3px; }
+.bar > div { box-shadow: none; border-radius: 3px; }
+.bar.c2 > div { background: #7FA6DB; }
+.bar.c3 > div { background: #12345E; }
+.decide { border-radius: 8px; }
+.decide h2 { color: var(--ink); }
+
+/* الأزرار: لون موحد ونص أبيض */
+.btn { border-radius: 6px; color: #fff; box-shadow: none; font-weight: var(--fw-medium); }
+.btn:hover { background: var(--metal-hover); color: #fff; }
+.btn-secondary { border-radius: 6px; border-color: var(--field-border); font-weight: var(--fw-medium); }
+.btn-secondary:hover { background: var(--ivory); border-color: var(--gold-orange); color: var(--bronze-text); }
+.fab { color: #fff; box-shadow: 0 4px 12px rgba(16, 24, 40, .18); }
+.fab:hover { color: #fff; }
+.bubble.u { color: #fff; }
+.av.A, .abc.A { background: var(--gold-champagne); color: var(--bronze-text); }
+
+/* الجداول: رأس رمادي ونص صغير واضح */
+thead tr { background: #F6F8FA; }
+thead th { color: var(--ink-muted); font-weight: var(--fw-semibold); font-size: var(--fs-xs); }
+tbody tr:hover { background: #F7F9FC; }
+
+/* الحقول والفلاتر */
+.filters select, .search-input, .field input, .form-grid input, .form-grid select, .form-grid textarea { border-radius: 6px; }
+.tab.active { color: var(--bronze-text); }
+.tab.active::after { height: 2px; border-radius: 0; }
+.modal { border-radius: 10px; }
+.modal::before { height: 3px; }
+
+/* صفحة الدخول */
+.auth { background: #F3F5F8; }
+.auth form { border-radius: 10px; box-shadow: 0 8px 30px rgba(16, 24, 40, .08); }
+.auth form::before { height: 3px; }

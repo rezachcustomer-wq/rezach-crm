@@ -12,7 +12,7 @@ type Order = {
 type Item = { qty: number; unit_cost: number; boxes: number; line_total: number; product: { name: string } | null; order: { order_date: string; source: string; account_id: string } }
 type Bal = { due: number; paid: number; days_overdue: number | null }
 const CH_AR: Record<string, string> = { wholesale: 'جملة وشركات', salla: 'متجر سلة', zid: 'زد', rep: 'المندوب', retail: 'تجزئة', whatsapp: 'واتساب', influencer: 'مؤثرون', hungerstation: 'هنقرستيشن', jahez: 'جاهز', keeta: 'كيتا', ninja: 'نينجا', other: 'أخرى' }
-const GREY = '#BDB2A4'
+const GREY = '#B8C0CC'
 type Account = {
   id: string; legal_name: string; short_name: string | null; status: string; abc_class: string | null; abc_manual: string | null
   last_order_at: string | null; first_order_at: string | null; balance: number; credit_limit: number
